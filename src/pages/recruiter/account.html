@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/assets/styles.css" />
     <link rel="stylesheet" href="/assets/recruiter.css" />
     <script type="module" src="/assets/recruiter-account.js"></script>
+    <script type="module" src="/assets/security-2fa.js"></script>
   </head>
   <body data-page="recruiter-account">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -54,6 +55,10 @@
                 </fieldset>
               </form>
               <p id="recruiter-profile-status" class="recruiter-state" role="status">Loading your profile…</p>
+            </section>
+            <section class="panel recruiter-profile" aria-labelledby="two-factor-heading">
+              <h2 id="two-factor-heading">Two-factor authentication</h2>
+              <div data-two-factor></div>
             </section>
           </div>
           <footer class="workspace-footer"><span>© 2026 CareerConnect</span></footer>

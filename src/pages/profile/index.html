@@ -103,6 +103,7 @@
     </style>
     <script type="module" src="/assets/profile.js"></script>
     <script type="module" src="/assets/profile-employment.js"></script>
+    <script type="module" src="/assets/security-2fa.js"></script>
 
   </head>
   <body data-page="profile">
@@ -450,6 +451,12 @@
             <section class="account-settings" aria-labelledby="account-settings-heading">
               <div class="account-region-heading"><h2 id="account-settings-heading">Account &amp; access</h2></div>
               <div class="account-settings-grid">
+                <section class="account-settings-item" aria-labelledby="two-factor-heading">
+                  <div class="panel-heading">
+                    <h3 id="two-factor-heading">Two-factor authentication</h3>
+                  </div>
+                  <div data-two-factor></div>
+                </section>
                 <section class="account-settings-item" aria-labelledby="account-information-heading">
                   <div class="panel-heading">
                     <h3 id="account-information-heading">Account information</h3>
