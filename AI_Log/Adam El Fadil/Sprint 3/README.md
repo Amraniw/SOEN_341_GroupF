@@ -1,4 +1,4 @@
-# AI LOG - Sprint 2
+# AI LOG - Sprint 3
 NOTE: I used AI to understand how to make the system but didnt copy and paste all of it, i used my general knowledge as well
 
 ## AI Tool used
