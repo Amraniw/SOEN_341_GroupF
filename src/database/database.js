@@ -163,6 +163,15 @@ async function initializeDatabase(databasePath = process.env.DB_PATH || DEFAULT_
     );
   }
 
+  // Two-factor authentication (TOTP). The secret is only set once the user has
+  // started setup; totp_enabled stays 0 until they confirm a code from their app.
+  if (!userColumns.has('totp_secret')) {
+    await database.exec('ALTER TABLE users ADD COLUMN totp_secret TEXT');
+  }
+  if (!userColumns.has('totp_enabled')) {
+    await database.exec('ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0');
+  }
+
   await installOfferResponses(database);
 
   const jobColumns = new Set((await database.all('PRAGMA table_info(jobs)')).map(({ name }) => name));
