@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "seed:jobs": "node src/database/seedJobs.js",
-    "test": "node --test"
+    "test": "node --test",
+    "lint": "eslint . --max-warnings=0"
   },
   "engines": {
     "node": ">=20"
@@ -23,6 +24,9 @@
     "sqlite3": "^6.0.1"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.0"
   }

@@ -28,3 +28,5 @@ jobs:
 
       - name: Run tests
         run: npm test
+      - name: Static analysis
+        run: npm run lint
