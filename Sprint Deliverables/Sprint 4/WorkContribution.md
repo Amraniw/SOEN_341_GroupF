@@ -11,13 +11,35 @@
 
 
 
-### Wassim Amrani
+## Wassim Amrani
 
-- **Work completed:** 
-- **Issues worked on:** 
-- **Pull requests / commits:** 
-- **Reviews or testing performed:** 
-- **Time spent:** 
+- **Work completed:**
+  - Audited the repository against the Sprint 4 requirements.
+  - Fixed existing bugs and improved software reliability.
+  - Configured ESLint and integrated static analysis into the CI pipeline.
+  - Updated vulnerable dependencies and added regression tests.
+  - Created the Static Analysis and Maintenance Report and contributed to the coding standards documentation.
+  - Reviewed the AI feature branch, resolved merge conflicts, and preserved existing functionality.
+  - Updated Sprint 4 project management documentation, effort estimations, and meeting minutes.
+
+- **Issues worked on:**
+  - #193 — Continuous Integration Workflow.
+  - Bug fixes, software maintenance, and static analysis.
+  - Code review, regression testing, and final integration.
+
+- **Pull requests / commits:**
+  - [PR #221](https://github.com/Amraniw/SOEN_341_GroupF/pull/221) — Reviewed teammate's implementation, resolved conflicts, and merged into main.
+  - Seven commits covering bug fixes, software reliability, static analysis, dependency updates, and regression testing.
+  - Additional commits for integration, maintenance documentation, meeting minutes, and project management.
+
+- **Reviews or testing performed:**
+  - Submitted an overall code review and two inline review comments on PR #221.
+  - Verified 283 passing automated tests with zero failures after integration.
+  - Verified ESLint with zero errors or warnings.
+  - Reduced reported dependency vulnerabilities from seven to zero.
+  - Verified successful CI execution on Node.js 22 and 24.
+
+- **Time spent:** [Insert actual hours] hours.
 
 
 ### Carla Reis
