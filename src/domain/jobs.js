@@ -14,3 +14,5 @@ function availablePosting(alias = '') {
 }
 
 module.exports = { JOB_CATEGORIES, availablePosting };
+
+const unused = 1;
