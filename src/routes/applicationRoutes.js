@@ -62,7 +62,11 @@ function createApplicationRouter(database) {
     if (Object.keys(request.query).some((key) => key !== 'range') || !['30', '90', 'all'].includes(range)) return response.status(400).json({ error: 'Choose a range of 30, 90, or all.' });
     try {
       const cutoff = range === 'all' ? '0000-01-01' : new Date(Date.now() - (Number(range) - 1) * 86400000).toISOString().slice(0, 10);
-      const rows = await database.all(`${APPLICATION_SELECT} WHERE a.user_id = ? AND date(a.applied_at) >= ? ORDER BY a.applied_at DESC, a.id DESC`, request.authenticatedUser.id, cutoff);
+      const today = new Date().toISOString().slice(0, 10);
+      const rows = await database.all(`${APPLICATION_SELECT} WHERE a.user_id = ? AND date(a.applied_at) BETWEEN ? AND ? ORDER BY a.applied_at DESC, a.id DESC`, request.authenticatedUser.id, cutoff, today);
+      const cycles = await database.all('SELECT id, snapshot, history FROM application_cycles WHERE user_id = ? AND date(applied_at) BETWEEN ? AND ?', request.authenticatedUser.id, cutoff, today);
+      for (const cycle of cycles) rows.push({ ...JSON.parse(cycle.snapshot), cycle_id: cycle.id, archived_history: JSON.parse(cycle.history).map((event) => ({ status: event.status, statusLabel: applicationStatusName(event.status), changedAt: event.changed_at })) });
+      rows.sort((a, b) => b.applied_at.localeCompare(a.applied_at));
       const events = await database.all(`SELECT h.application_id, h.status, h.changed_at
         FROM application_status_history h JOIN applications a ON a.id = h.application_id
         WHERE a.user_id = ? AND date(a.applied_at) >= ?
@@ -76,7 +80,7 @@ function createApplicationRouter(database) {
       const counts = APPLICATION_STATUSES.map(({ id, name }) => ({ id, name, count: rows.filter((row) => row.status === id).length }));
       const months = new Map();
       for (const row of rows) { const month = row.applied_at.slice(0, 7); months.set(month, (months.get(month) || 0) + 1); }
-      return response.json({ range, cutoff, total: rows.length, active: rows.filter((row) => ['applied', 'under_review', 'interview'].includes(row.status)).length, statuses: counts, activity: [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count })), items: rows.map((row) => ({ ...publicApplication(row), history: histories.get(row.id) || [] })), history: history.map((row) => ({ applicationId: row.application_id, status: row.status, statusLabel: applicationStatusName(row.status), changedAt: row.changed_at, title: row.title, company: row.company })) });
+      return response.json({ range, cutoff, total: rows.length, active: rows.filter((row) => !row.cycle_id && ['applied', 'under_review', 'interview'].includes(row.status)).length, statuses: counts, activity: [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count })), items: rows.map((row) => ({ ...publicApplication(row), cycleId: row.cycle_id || null, history: row.archived_history || histories.get(row.id) || [] })), history: history.map((row) => ({ applicationId: row.application_id, status: row.status, statusLabel: applicationStatusName(row.status), changedAt: row.changed_at, title: row.title, company: row.company })) });
     } catch (error) { return next(error); }
   });
 
@@ -141,6 +145,7 @@ function createApplicationRouter(database) {
       return response.json({
         application: {
           ...publicApplication(row),
+          previousSubmissions: (await database.all('SELECT id, snapshot, history FROM application_cycles WHERE application_id = ? AND user_id = ? ORDER BY id', applicationId, request.authenticatedUser.id)).map((cycle) => ({ cycleId: cycle.id, ...publicApplication(JSON.parse(cycle.snapshot)), history: JSON.parse(cycle.history).map((event) => ({ status: event.status, statusLabel: applicationStatusName(event.status), changedAt: event.changed_at })) })),
           history: history.map(({ status, changed_at }) => ({
             status,
             statusLabel: applicationStatusName(status),
@@ -262,8 +267,8 @@ function createApplicationRouter(database) {
       }
 
       const job = await database.get(
-        "SELECT id FROM jobs WHERE id = ? AND status = 'open'",
-        jobId
+        "SELECT id FROM jobs WHERE id = ? AND status = 'open' AND (closing_date IS NULL OR closing_date >= ?)",
+        jobId, require('../domain/jobAlerts').localDate()
       );
       if (!job) {
         return response.status(404).json({ error: 'This job posting is no longer available.' });
@@ -272,9 +277,15 @@ function createApplicationRouter(database) {
       let result;
       const resume = await database.get(`SELECT r.* FROM resumes r LEFT JOIN default_resumes d ON d.resume_id = r.id AND d.user_id = r.user_id WHERE r.user_id = ? ORDER BY (d.resume_id IS NOT NULL) DESC, r.uploaded_at DESC, r.id DESC LIMIT 1`, request.authenticatedUser.id);
       const resumeContent = resume ? await fs.readFile(path.resolve(__dirname, '../..', resume.file_path)) : null;
+      const outcome = await database.transaction(async () => {
+      const available = await database.get("SELECT id FROM jobs WHERE id = ? AND status = 'open' AND (closing_date IS NULL OR closing_date >= ?)", jobId, require('../domain/jobAlerts').localDate());
+      if (!available) throw Object.assign(new Error('This job posting is no longer available.'), { submissionUnavailable: true });
       // Someone who left a job they accepted may apply to it again. The same
       // application starts over, so its history stays in one place.
       if (existing) {
+        const previousHistory = await database.all('SELECT status, changed_at FROM application_status_history WHERE application_id = ? ORDER BY changed_at, id', existing.id);
+        const previousResume = await database.get('SELECT original_name, content FROM application_resumes WHERE application_id = ?', existing.id);
+        await database.run('INSERT INTO application_cycles (application_id, user_id, applied_at, snapshot, history, resume_name, resume_content) VALUES (?, ?, ?, ?, ?, ?, ?)', existing.id, request.authenticatedUser.id, existing.applied_at, JSON.stringify(existing), JSON.stringify(previousHistory), previousResume?.original_name || null, previousResume?.content || null);
         const restart = await database.run(
           `UPDATE applications
            SET status = 'applied', applied_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
@@ -284,7 +295,7 @@ function createApplicationRouter(database) {
           request.authenticatedUser.id
         );
         if (restart.changes === 0) {
-          return response.status(409).json({ error: 'You have already applied for this job.' });
+          throw Object.assign(new Error('You have already applied for this job.'), { submissionConflict: true });
         }
         await database.run('DELETE FROM application_resumes WHERE application_id = ?', existing.id);
         if (resumeContent) {
@@ -293,7 +304,6 @@ function createApplicationRouter(database) {
             existing.id, resume.original_name, resumeContent
           );
         }
-        try {
           await database.run(
             `INSERT INTO notifications (user_id, type, title, message, link, application_id, job_id)
              SELECT j.recruiter_id, 'new_application', 'New application',
@@ -302,18 +312,15 @@ function createApplicationRouter(database) {
              WHERE a.id = ? AND j.recruiter_id IS NOT NULL`,
             existing.id
           );
-        } catch (error) {
-          console.error('Could not notify the recruiter about the new application:', error.message);
-        }
         const restarted = await database.get(
           `${APPLICATION_SELECT} WHERE a.id = ? AND a.user_id = ?`,
           existing.id,
           request.authenticatedUser.id
         );
-        return response.status(201).json({
+        return {
           message: 'Application submitted successfully.',
           application: publicApplication(restarted),
-        });
+        };
       }
 
       try {
@@ -325,7 +332,7 @@ function createApplicationRouter(database) {
         );
       } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT') {
-          return response.status(409).json({ error: 'You have already applied for this job.' });
+          throw Object.assign(new Error('You have already applied for this job.'), { submissionConflict: true });
         }
         throw error;
       }
@@ -336,11 +343,15 @@ function createApplicationRouter(database) {
         result.lastID,
         request.authenticatedUser.id
       );
-      return response.status(201).json({
+      return {
         message: 'Application submitted successfully.',
         application: publicApplication(application),
+      };
       });
+      return response.status(201).json(outcome);
     } catch (error) {
+      if (error.submissionUnavailable) return response.status(404).json({ error: error.message });
+      if (error.submissionConflict) return response.status(409).json({ error: error.message });
       return next(error);
     }
   });

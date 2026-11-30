@@ -254,6 +254,12 @@ describe('Current jobs on the profile, leaving a job and applying again', () => 
     assert.equal(again.body.application.status, 'applied');
     assert.equal(again.body.application.offerResponse, null);
     assert.equal(again.body.application.quitAt, null);
+    const archived = (await person.agent.get(`/api/applications/${applicationId}`).expect(200)).body.application.previousSubmissions;
+    assert.equal(archived.length, 1);
+    assert.equal(archived[0].status, 'offered');
+    assert.ok(archived[0].quitAt);
+    const analytics = (await person.agent.get('/api/applications/analytics?range=all').expect(200)).body;
+    assert.equal(analytics.items.filter((item) => item.jobId === jobId).length, 2);
 
     const history = (await database.all('SELECT status FROM application_status_history WHERE application_id = ? ORDER BY id', applicationId)).map(({ status }) => status);
     assert.deepEqual(history, ['applied', 'offered', 'applied']);
