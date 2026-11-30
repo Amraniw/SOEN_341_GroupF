@@ -41,11 +41,11 @@ Estimates use a 1–5 scale for the remaining Sprint 4 work. A 1 represents a st
 | User Story | Estimated Effort |
 |---|---|
 | US-19 — Application Analytics Dashboard | 2 |
-| User Authentication and Profile Management | |
-| Job Search and Listings | |
-| Job Application Submission and Tracking | |
-| Notifications and Analytics | |
-| US-12 - AI Job Recommendations | |
+| User Authentication and Profile Management | 2 |
+| Job Search and Listings | 3 |
+| Job Application Submission and Tracking | 2 |
+| Notifications and Analytics | 1 |
+| US-12 - AI Job Recommendations | 4 |
 
 Application tracking, notifications, and analytics share application data, so their validation includes scenarios that span the job-seeker and recruiter workflows. AI job recommendations also require tests for output relevance and failure handling.
 
