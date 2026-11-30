@@ -39,7 +39,7 @@
   - Reduced reported dependency vulnerabilities from seven to zero.
   - Verified successful CI execution on Node.js 22 and 24.
 
-- **Time spent:** [Insert actual hours] hours.
+- **Time spent:** 5 hours.
 
 
 ### Carla Reis
