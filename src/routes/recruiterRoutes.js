@@ -71,8 +71,8 @@ function createRecruiterRouter(database) {
     if (!current) return res.status(404).json({ error: 'This application could not be found.' });
     const stages = ['applied', 'under_review', 'interview', 'offered'];
     if (current.status !== req.body.status && (['offered', 'rejected'].includes(current.status) || (req.body.status !== 'rejected' && stages.indexOf(req.body.status) < stages.indexOf(current.status)))) return res.status(409).json({ error: 'Applications move forward through review and interview to a final offer or rejection.' });
-    const result = await database.run(`UPDATE applications SET status = ? WHERE id = ? AND job_id = ? AND EXISTS (SELECT 1 FROM jobs WHERE id = applications.job_id AND recruiter_id = ?)`, req.body.status, Number(req.params.applicationId), req.jobId, req.authenticatedUser.id);
-    if (!result.changes) return res.status(404).json({ error: 'This application could not be found.' });
+    const result = await database.run(`UPDATE applications SET status = ? WHERE id = ? AND job_id = ? AND status = ? AND EXISTS (SELECT 1 FROM jobs WHERE id = applications.job_id AND recruiter_id = ?)`, req.body.status, Number(req.params.applicationId), req.jobId, current.status, req.authenticatedUser.id);
+    if (!result.changes) return res.status(409).json({ error: 'The application changed while you were reviewing it. Refresh and try again.' });
     return res.json({ message: 'Application status updated.', status: req.body.status });
   });
 
