@@ -5,7 +5,7 @@
 - Rayane Lkotbi | 40330437
 - Carla Sophia Reis Lopez | 40262300
 - Wassim Amrani | 40282136
-- Suheil Almouhassel 40285426
+- Suheil Almouhassel | 40285426
 - Adam El Fadil | 40340176
 - Sadek Massinissa Abderaouf | 40327548
 
@@ -13,29 +13,27 @@
 
 CareerConnect is a web-based job search and application tracking platform designed to help job seekers organize and manage their job-search activities in one centralized system.
 
-The platform allows users to create and manage profiles, upload resumes, search and filter job opportunities, submit applications, and track the progress of their applications throughout the hiring process. Recruiters can also create and manage job postings.
+The platform allows users to manage profiles and resumes, search and filter job opportunities, submit applications, track application progress, and receive AI-assisted career recommendations. Recruiters can create and manage job postings, review applicants, and update application statuses.
 
 ## Identified Problem
 
-Job seekers often manage their job search across multiple websites, emails, documents, and spreadsheets. This can make it difficult to keep track of job opportunities, application statuses, resumes, deadlines, and previous applications.
+Job seekers often manage their job search across multiple websites, emails, documents, and spreadsheets. This can make it difficult to track job opportunities, application statuses, resumes, and deadlines.
 
 ## Proposed Solution
 
-CareerConnect provides a centralized platform where job seekers can manage their job-search activities in one place. Users will be able to organize job opportunities, manage resumes, submit applications, track application progress, save jobs, and receive reminders.
-
-Recruiters will also be able to create and manage job postings.
+CareerConnect provides a centralized platform for managing job-search and recruitment activities, supported by application analytics, notifications, and AI-enhanced functionality.
 
 ## Main Users
 
 - Job Seekers
 - Recruiters
 
-## Proposed Features
+## Implemented Features
 
-- User registration and authentication
+- User registration, authentication, and two-factor authentication
 - User profile management
-- Resume upload and management
-- Job posting management for recruiters
+- Resume upload, viewing, and management
+- Job posting management
 - Job search and filtering
 - Job application submission
 - Application status tracking:
@@ -44,59 +42,92 @@ Recruiters will also be able to create and manage job postings.
   - Interview
   - Offered
   - Rejected
-- Application history dashboard
+- Job-seeker and recruiter dashboards
+- Application analytics and history
 - Notifications and application deadline reminders
-- Saved jobs and favourites
-- Generative AI-based functionality
-- Additional original team-designed feature
+- AI-Powered Resume Feedback
+- AI Job Recommendations
+- AI-Powered Job Description Writer
+- Dark mode
 
 ## Technologies
 
-The technology stack will be finalized by the team during Sprint 1.
-- Version Control: GitHub
+- Version Control: Git and GitHub
 - Frontend: HTML, CSS, JavaScript
-- Backend: Node.js and JavaScript
+- Backend: Node.js, Express.js
 - Database: SQLite
-- Authentication: bcrypt and cookie-based sessions
-- File upload: Multer
-- Testing: Node Test Runner and Supertest
-- AI: Claude, ChatGPT, Codex
+- Authentication: bcrypt, cookie-based sessions, and 2FA
+- File Upload: Multer
+- Generative AI: OpenAI API
+- Testing: Node.js Test Runner and Supertest
+- Continuous Integration: GitHub Actions
+- Static Analysis: ESLint
+- AI Development Tools: ChatGPT, Codex, Claude
 
 ## Setup Instructions
 
-Setup Instructions
-
-Prerequisites
+### Prerequisites
 
 - Git
-- Node.js 20 or later
-- npm (included with Node.js)
+- Node.js 22.13 or later
+- npm
+- OpenAI API key for AI-enhanced features
 
-Installation
+### Installation
 
-Clone the repository:
-
-- git clone https://github.com/Amraniw/SOEN_341_GroupF.git
+```bash
+git clone https://github.com/Amraniw/SOEN_341_GroupF.git
 cd SOEN_341_GroupF
+npm ci
+```
 
-Install the dependencies:
+### AI Configuration
 
-- npm ci
+Set the `OPENAI_API_KEY` environment variable before starting the application to enable AI features. Never commit API keys to the repository.
 
-Running the Application
+### Running the Application
 
-Start the application normally:
+```bash
+npm start
+```
 
-- npm start
+For development mode with automatic server restarts:
 
-Or start it in development mode with automatic server restarts:
+```bash
+npm run dev
+```
 
-- npm run dev
+Open the application at http://localhost:3000.
 
-Use development mode while changing backend routes so Nodemon reloads them.
-If using `npm start`, restart the server after backend changes; a browser refresh
-only reloads frontend files and cannot update the running backend's routes.
+## Testing and Quality Assurance
 
-Open the application at:
+Run automated tests:
 
-- http://localhost:3000
+```bash
+npm test
+```
+
+Run static analysis:
+
+```bash
+npm run lint
+```
+
+GitHub Actions automatically executes both checks on pushes to `main` and pull requests targeting `main`, using Node.js 22 and 24.
+
+The Sprint 4 integration passed 283 automated tests and ESLint without reported errors or warnings.
+
+- [CI Workflow](.github/workflows/node.js.yml)
+- [Coding Standards](Documentation/Coding_Standards.md)
+- [Static Analysis and Maintenance Report](Documentation/Static_Analysis_and_Maintenance.md)
+- [Sprint 4 Integration Pull Request](https://github.com/Amraniw/SOEN_341_GroupF/pull/221)
+
+## Project Documentation
+
+- [Project Wiki](https://github.com/Amraniw/SOEN_341_GroupF/wiki)
+- [User Cases](Documentation/Use_Cases.md)
+- [Sprint Deliverables](Sprint%20Deliverables)
+- [Meeting Minutes](Meeting%20Minutes)
+- [AI Usage Logs](AI_Log)
+- [GitHub Issues](https://github.com/Amraniw/SOEN_341_GroupF/issues)
+- [GitHub Projects](https://github.com/Amraniw/SOEN_341_GroupF/projects)
