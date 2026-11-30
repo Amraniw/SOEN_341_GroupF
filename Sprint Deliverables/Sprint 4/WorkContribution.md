@@ -74,11 +74,30 @@ Around 3 commits, mostly done on the 2fa system
 
 ### Massi Sadek
 
-- **Work completed:** 
-- **Issues worked on:** 
-- **Pull requests / commits:** 
-- **Reviews or testing performed:** 
-- **Time spent:** 
+- **Work completed:**
+  - Reviewed and validated recruiter job posting and applicant-management workflows.
+  - Verified the integration of previously implemented features into Sprint 4.
+  - Reviewed authorization, recruiter ownership, application status transitions, and application history.
+  - Documented regression testing results and remaining validation limitations.
+
+- **Issues worked on:**
+  - #9 (US-09) — Recruiter Job Posting Management.
+  - #8 (US-08) — Recruiter Application Dashboard.
+  - #10 (US-10) — Job-Seeker Application Dashboard.
+  - Sprint 4 regression testing and feature validation.
+
+- **Pull requests / commits:**
+  - Sprint 4 contribution and AI usage documentation.
+  - No production code changes were required following validation.
+
+- **Reviews or testing performed:**
+  - Conducted an independent AI-assisted code review using Codex.
+  - Verified 283 passing automated tests, with zero failures or skipped tests.
+  - Verified ESLint with zero errors or warnings.
+  - Validated recruiter permissions, application status transitions, database transactions, and application history.
+  - No confirmed defects were identified within the reviewed scope.
+
+- **Time spent:** 1h
 
 
 ### Suheil Almouhassel
