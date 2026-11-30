@@ -291,6 +291,13 @@ async function initializeDatabase(databasePath = process.env.DB_PATH || DEFAULT_
     );
   }
 
+  await database.exec(`CREATE TABLE IF NOT EXISTS application_cycles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    application_id INTEGER NOT NULL REFERENCES applications(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    applied_at TEXT NOT NULL, snapshot TEXT NOT NULL, history TEXT NOT NULL,
+    resume_name TEXT, resume_content BLOB
+  ); CREATE INDEX IF NOT EXISTS idx_cycles_user_date ON application_cycles(user_id, applied_at);`);
   return require('./transactions').enableTransactions(database);
 }
 
