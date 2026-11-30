@@ -2,10 +2,10 @@
 **Deadline:** November 30, 2026
 
 ## 1. Sprint Planning
-- [ ] Define Sprint 4 goals and backlog
-- [ ] Prioritize user stories and estimate effort
-- [ ] Assign tasks and completion dates
-- [ ] Complete Sprint 4 Work Plan
+- [x] Define Sprint 4 goals and backlog
+- [x] Prioritize user stories and estimate effort
+- [x] Assign tasks and completion dates
+- [x] Complete Sprint 4 Work Plan
 
 ## 2. GitHub Project Management
 - [ ] Organize Sprint 4 issues and labels
