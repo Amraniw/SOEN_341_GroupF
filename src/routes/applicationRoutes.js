@@ -277,7 +277,9 @@ function createApplicationRouter(database) {
       let result;
       const resume = await database.get(`SELECT r.* FROM resumes r LEFT JOIN default_resumes d ON d.resume_id = r.id AND d.user_id = r.user_id WHERE r.user_id = ? ORDER BY (d.resume_id IS NOT NULL) DESC, r.uploaded_at DESC, r.id DESC LIMIT 1`, request.authenticatedUser.id);
       const resumeContent = resume ? await fs.readFile(path.resolve(__dirname, '../..', resume.file_path)) : null;
-      return await database.transaction(async () => {
+      const outcome = await database.transaction(async () => {
+      const available = await database.get("SELECT id FROM jobs WHERE id = ? AND status = 'open' AND (closing_date IS NULL OR closing_date >= ?)", jobId, require('../domain/jobAlerts').localDate());
+      if (!available) throw Object.assign(new Error('This job posting is no longer available.'), { submissionUnavailable: true });
       // Someone who left a job they accepted may apply to it again. The same
       // application starts over, so its history stays in one place.
       if (existing) {
@@ -293,7 +295,7 @@ function createApplicationRouter(database) {
           request.authenticatedUser.id
         );
         if (restart.changes === 0) {
-          return response.status(409).json({ error: 'You have already applied for this job.' });
+          throw Object.assign(new Error('You have already applied for this job.'), { submissionConflict: true });
         }
         await database.run('DELETE FROM application_resumes WHERE application_id = ?', existing.id);
         if (resumeContent) {
@@ -302,7 +304,6 @@ function createApplicationRouter(database) {
             existing.id, resume.original_name, resumeContent
           );
         }
-        try {
           await database.run(
             `INSERT INTO notifications (user_id, type, title, message, link, application_id, job_id)
              SELECT j.recruiter_id, 'new_application', 'New application',
@@ -311,18 +312,15 @@ function createApplicationRouter(database) {
              WHERE a.id = ? AND j.recruiter_id IS NOT NULL`,
             existing.id
           );
-        } catch (error) {
-          console.error('Could not notify the recruiter about the new application:', error.message);
-        }
         const restarted = await database.get(
           `${APPLICATION_SELECT} WHERE a.id = ? AND a.user_id = ?`,
           existing.id,
           request.authenticatedUser.id
         );
-        return response.status(201).json({
+        return {
           message: 'Application submitted successfully.',
           application: publicApplication(restarted),
-        });
+        };
       }
 
       try {
@@ -334,7 +332,7 @@ function createApplicationRouter(database) {
         );
       } catch (error) {
         if (error.code === 'SQLITE_CONSTRAINT') {
-          return response.status(409).json({ error: 'You have already applied for this job.' });
+          throw Object.assign(new Error('You have already applied for this job.'), { submissionConflict: true });
         }
         throw error;
       }
@@ -345,12 +343,15 @@ function createApplicationRouter(database) {
         result.lastID,
         request.authenticatedUser.id
       );
-      return response.status(201).json({
+      return {
         message: 'Application submitted successfully.',
         application: publicApplication(application),
+      };
       });
-      });
+      return response.status(201).json(outcome);
     } catch (error) {
+      if (error.submissionUnavailable) return response.status(404).json({ error: error.message });
+      if (error.submissionConflict) return response.status(409).json({ error: error.message });
       return next(error);
     }
   });

@@ -55,6 +55,40 @@ describe('Feature 4 Phase 02: secure recruiter posting API', () => {
   async function apply(jobId) {
     return (await seeker.agent.post('/api/applications').send({ jobId }).expect(201)).body.application;
   }
+  test('resume snapshot failure rolls back the application, history and notification', async () => {
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n');
+    await seeker.agent.post('/api/resumes').attach('resume', pdf, { filename: 'rollback.pdf', contentType: 'application/pdf' }).expect(201);
+    const job = await create();
+    const before = await database.get('SELECT COUNT(*) AS total FROM notifications WHERE user_id = ?', recruiter.id);
+    await database.exec("CREATE TRIGGER fail_resume_snapshot BEFORE INSERT ON application_resumes BEGIN SELECT RAISE(ABORT, 'simulated attachment failure'); END");
+    try {
+      await seeker.agent.post('/api/applications').send({ jobId: job.id }).expect(500);
+      assert.equal((await database.get('SELECT COUNT(*) AS total FROM applications WHERE job_id = ?', job.id)).total, 0);
+      assert.equal((await database.get('SELECT COUNT(*) AS total FROM application_status_history')).total, 0);
+      assert.equal((await database.get('SELECT COUNT(*) AS total FROM notifications WHERE user_id = ?', recruiter.id)).total, before.total);
+    } finally { await database.exec('DROP TRIGGER fail_resume_snapshot'); }
+    await seeker.agent.post('/api/applications').send({ jobId: job.id }).expect(201);
+    await seeker.agent.delete('/api/resumes/current').expect(200);
+  });
+  test('expired postings cannot be searched, opened or applied to', async () => {
+    const job = await create(recruiter, { ...requiredJob, closingDate: '2000-01-01' });
+    const jobs = await request(app).get('/api/jobs').expect(200);
+    assert.ok(!jobs.body.items.some((item) => item.id === job.id));
+    await request(app).get(`/api/jobs/${job.id}`).expect(404);
+    await seeker.agent.post('/api/applications').send({ jobId: job.id }).expect(404);
+  });
+  test('concurrent status updates cannot overwrite a final offer with an earlier stage', async () => {
+    const job = await create();
+    const application = await apply(job.id);
+    const url = `/api/recruiter/jobs/${job.id}/applications/${application.id}/status`;
+    const outcomes = await Promise.all([
+      mutation(recruiter, 'patch', url, { status: 'offered' }),
+      mutation(recruiter, 'patch', url, { status: 'under_review' }),
+    ]);
+    assert.ok(outcomes.every((response) => [200, 409].includes(response.status)));
+    const statuses = (await database.all('SELECT status FROM application_status_history WHERE application_id = ? ORDER BY id', application.id)).map((row) => row.status);
+    assert.ok(!statuses.slice(statuses.indexOf('offered') + 1).includes('under_review'));
+  });
   test('owned applicant review, filters and status updates preserve history and notify the seeker', async () => {
     const job = await create();
     const application = await apply(job.id);

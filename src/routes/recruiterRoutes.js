@@ -44,6 +44,7 @@ function createRecruiterRouter(database) {
     const items = await database.all(`SELECT a.id, a.status, a.applied_at AS appliedAt, a.updated_at AS updatedAt, u.name, u.email, p.headline, p.location, p.summary, p.skills, p.education, p.experience FROM applications a JOIN users u ON u.id = a.user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE a.job_id = ? AND (? IS NULL OR a.status = ?) AND (? IS NULL OR date(a.applied_at) >= ?) AND (? IS NULL OR date(a.applied_at) <= ?) ORDER BY a.applied_at DESC, a.id DESC`, req.jobId, status || null, status || null, from || null, from || null, to || null, to || null);
     for (const item of items) {
       item.hasResume = Boolean(await database.get('SELECT application_id FROM application_resumes WHERE application_id = ?', item.id));
+      item.resumeSource = item.hasResume ? 'submitted' : 'current';
       if (!item.hasResume) item.hasResume = Boolean(await database.get('SELECT r.id FROM resumes r JOIN applications a ON a.user_id = r.user_id WHERE a.id = ? LIMIT 1', item.id));
     }
     const job = await ownedJob(req);
