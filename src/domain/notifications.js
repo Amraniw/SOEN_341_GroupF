@@ -9,13 +9,21 @@ const NOTIFICATION_TYPES = Object.freeze([
   'deadline_reminder',
   'job_match',
 ]);
+const IDLE_COPY = { title: 'Still there?', message: 'You’ve been inactive for a little while.' };
+const WELCOME_TITLE = 'Welcome back';
 
 function publicNotification(row) {
+  let { title, message } = row;
+  if (row.type === 'idle_warning' && title === '67') ({ title, message } = IDLE_COPY);
+  if (row.type === 'welcome' && title === '🫩🥀') {
+    title = WELCOME_TITLE;
+    message = 'Explore the latest job postings in your workspace.';
+  }
   return {
     id: row.id,
     type: row.type,
-    title: row.title,
-    message: row.message,
+    title,
+    message,
     link: row.type === 'new_application' && Number.isSafeInteger(row.job_id)
       ? `/recruiter/dashboard?applicants=${row.job_id}#candidate-review`
       : row.link,
@@ -35,8 +43,8 @@ function welcomeNotification(user) {
   const firstName = String(user.name || '').trim().split(/\s+/)[0] || 'there';
   return {
     type: 'welcome',
-    title: `🫩🥀`,
-    message: `Congratulations, ${firstName}! You are unemployed!`,
+    title: WELCOME_TITLE,
+    message: `Welcome back, ${firstName}. Explore the latest job postings in your workspace.`,
     link: '/workspace/jobs/',
   };
 }
@@ -45,8 +53,7 @@ function welcomeNotification(user) {
 function idleWarningNotification() {
   return {
     type: 'idle_warning',
-    title: '67',
-    message: 'It appears, you have been inactive for 67 seconds. Are you still there?',
+    ...IDLE_COPY,
     link: null,
   };
 }

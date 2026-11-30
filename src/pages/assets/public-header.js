@@ -5,7 +5,7 @@ import { workspaceHome } from './workspace-role.mjs';
 const NAVIGATION = [
   ['jobs', 'Find jobs', '/jobs/'],
   ['how-it-works', 'How it works', '/index.html#how-it-works'],
-  ['looking-ahead', 'Looking ahead', '/index.html#looking-ahead'],
+  ['for-recruiters', 'For recruiters', '/index.html#for-recruiters'],
 ];
 
 export function initPublicHeader({ onSessionChange } = {}) {

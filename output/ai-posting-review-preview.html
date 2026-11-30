@@ -1,0 +1,169 @@
+<div id="cc-posting-review-preview" class="viz-dotted-background">
+  <div class="cc-editor">
+    <header class="cc-header">
+      <div class="cc-brand"><span class="cc-mark"><i data-lucide="briefcase-business" aria-hidden="true"></i></span>CareerConnect<span class="cc-dot">.</span></div>
+      <span class="cc-workspace">Recruiter workspace</span>
+    </header>
+    <div class="cc-body">
+      <div class="cc-heading">
+        <div>
+          <h1>Create posting</h1>
+          <p class="cc-subtitle">Review your description before it goes live.</p>
+        </div>
+        <span class="cc-draft">Unpublished draft</span>
+      </div>
+      <div class="cc-layout">
+        <div class="cc-fields">
+          <label for="cc-review-title">Job title</label>
+          <input id="cc-review-title" value="Junior Frontend Developer">
+          <label for="cc-review-description">Job description</label>
+          <textarea id="cc-review-description" rows="8">Join a small team building dashboards for independent retailers. You’ll build React components and improve accessibility.
+
+Help with QA before releases. This is an entry-level role, but you’ll need 5 years of React experience.
+
+This is a hybrid role based in Montréal.</textarea>
+          <p id="cc-review-draft-status" class="cc-small" role="status"></p>
+        </div>
+        <section class="cc-panel" aria-labelledby="cc-review-heading">
+          <div class="cc-panel-header">
+            <span class="cc-mark"><i data-lucide="sparkles" aria-hidden="true"></i></span>
+            <div>
+              <h2 id="cc-review-heading">AI posting review</h2>
+              <p class="cc-small">Sample feedback</p>
+            </div>
+          </div>
+          <button class="cc-button cc-primary cursor-interaction" type="button" id="cc-run-review">Review draft</button>
+          <p id="cc-review-result-status" class="cc-small" role="status">Check for unclear duties and conflicting requirements.</p>
+          <div id="cc-review-results" hidden>
+            <article class="cc-suggestion">
+              <h3>Clarify a responsibility</h3>
+              <blockquote>“Help with QA before releases.”</blockquote>
+              <p class="cc-small">Name the part of the product the candidate will test.</p>
+              <label for="cc-review-rewrite" class="cc-small">Suggested rewrite</label>
+              <textarea id="cc-review-rewrite" rows="3">Test dashboard changes before each release and report issues to the team.</textarea>
+              <button class="cc-button cc-secondary cursor-interaction" type="button" id="cc-apply-rewrite">Apply rewrite</button>
+            </article>
+            <article class="cc-suggestion">
+              <h3>Confirm the experience requirement</h3>
+              <blockquote>“This is an entry-level role, but you’ll need 5 years of React experience.”</blockquote>
+              <p class="cc-small">Is five years essential? Align the experience requirement with the role’s level before publishing.</p>
+            </article>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+<style>
+  #cc-posting-review-preview {
+    --cc-ink: light-dark(#192e2b, #e5efea);
+    --cc-muted: light-dark(#52665f, #a7beb5);
+    --cc-canvas: light-dark(#f4f7f5, #111a18);
+    --cc-paper: light-dark(#ffffff, #182421);
+    --cc-line: light-dark(#d6e2da, #344943);
+    --cc-green: light-dark(#145f52, #79d4bf);
+    --cc-on-green: light-dark(#fff, #0f2a23);
+    --cc-tint: light-dark(#e9f3ee, #223b33);
+    color: var(--cc-ink);
+    font: 14px/1.5 system-ui, sans-serif;
+    padding: clamp(8px, 3vw, 24px);
+  }
+  #cc-posting-review-preview *, #cc-posting-review-preview *::before { box-sizing: border-box; }
+  #cc-posting-review-preview [hidden] { display: none; }
+  #cc-posting-review-preview .cc-editor { border: 1px solid var(--cc-line); border-radius: 16px; background: var(--cc-canvas); overflow: hidden; }
+  #cc-posting-review-preview .cc-header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 12px clamp(14px, 3vw, 24px); background: var(--cc-paper); border-bottom: 1px solid var(--cc-line); }
+  #cc-posting-review-preview .cc-brand { display: flex; align-items: center; font-weight: 730; letter-spacing: -.025em; }
+  #cc-posting-review-preview .cc-brand .cc-mark { margin-right: 8px; }
+  #cc-posting-review-preview .cc-dot { color: var(--cc-green); }
+  #cc-posting-review-preview .cc-workspace { color: var(--cc-muted); font-size: 12px; }
+  #cc-posting-review-preview .cc-body { padding: clamp(14px, 3vw, 26px); }
+  #cc-posting-review-preview .cc-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 20px; }
+  #cc-posting-review-preview h1 { font-size: clamp(24px, 4vw, 34px); letter-spacing: -.045em; line-height: 1.1; font-weight: 740; margin: 0; }
+  #cc-posting-review-preview .cc-subtitle { margin: 5px 0 0; color: var(--cc-muted); }
+  #cc-posting-review-preview .cc-draft { color: var(--cc-green); background: var(--cc-tint); border-radius: 20px; padding: 4px 10px; font-size: 12px; white-space: nowrap; }
+  #cc-posting-review-preview .cc-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+  #cc-posting-review-preview .cc-fields, #cc-posting-review-preview .cc-panel { min-width: 0; border: 1px solid var(--cc-line); background: var(--cc-paper); border-radius: 13px; padding: clamp(12px, 2vw, 18px); }
+  #cc-posting-review-preview label { display: block; margin: 0 0 5px; font-weight: 650; }
+  #cc-posting-review-preview input, #cc-posting-review-preview textarea { display: block; width: 100%; border-radius: 7px; border: 1px solid var(--cc-line); padding: 8px 10px; background: var(--cc-canvas); color: var(--cc-ink); font: inherit; }
+  #cc-posting-review-preview input { margin-bottom: 14px; }
+  #cc-posting-review-preview textarea { resize: vertical; }
+  #cc-posting-review-preview .cc-panel { border-top: 2px solid var(--cc-green); }
+  #cc-posting-review-preview .cc-panel-header { display: flex; gap: 9px; align-items: center; margin-bottom: 13px; }
+  #cc-posting-review-preview .cc-mark { display: inline-grid; place-items: center; width: 29px; height: 29px; background: var(--cc-tint); color: var(--cc-green); border-radius: 8px; flex: none; }
+  #cc-posting-review-preview .cc-mark svg { width: 15px; height: 15px; }
+  #cc-posting-review-preview h2, #cc-posting-review-preview h3 { margin: 0; font-size: 15px; font-weight: 710; }
+  #cc-posting-review-preview h3 { font-size: 14px; }
+  #cc-posting-review-preview .cc-small { margin: 0; font-size: 12px; color: var(--cc-muted); }
+  #cc-posting-review-preview [role="status"]:not(:empty) { margin-top: 8px; }
+  #cc-posting-review-preview .cc-button { font: inherit; font-weight: 650; padding: 7px 12px; border-radius: 7px; border: 1px solid transparent; transition: background-color 150ms, opacity 150ms; }
+  #cc-posting-review-preview .cc-primary { width: 100%; color: var(--cc-on-green); background: var(--cc-green); }
+  #cc-posting-review-preview .cc-secondary { margin-top: 8px; background: var(--cc-tint); color: var(--cc-green); }
+  #cc-posting-review-preview .cc-button:hover:enabled { opacity: .86; }
+  #cc-posting-review-preview .cc-button:disabled { opacity: .65; }
+  #cc-posting-review-preview .cc-suggestion { border-top: 1px solid var(--cc-line); margin-top: 12px; padding-top: 12px; }
+  #cc-posting-review-preview blockquote { color: var(--cc-muted); font-size: 12px; margin: 6px 0; padding-left: 9px; border-left: 2px solid var(--cc-green); }
+  #cc-posting-review-preview .cc-suggestion label { margin: 9px 0 4px; }
+  @media (max-width: 610px) {
+    #cc-posting-review-preview .cc-layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (pointer: coarse) {
+    #cc-posting-review-preview .cc-button { min-height: 44px; }
+    #cc-posting-review-preview input, #cc-posting-review-preview textarea { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #cc-review-results:not([hidden]) { animation: cc-review-enter 200ms ease-out; }
+    @keyframes cc-review-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  }
+</style>
+<script>
+  (() => {
+    const preview = document.getElementById('cc-posting-review-preview');
+    const description = preview.querySelector('#cc-review-description');
+    const runReview = preview.querySelector('#cc-run-review');
+    const results = preview.querySelector('#cc-review-results');
+    const resultStatus = preview.querySelector('#cc-review-result-status');
+    const draftStatus = preview.querySelector('#cc-review-draft-status');
+    const rewrite = preview.querySelector('#cc-review-rewrite');
+    const apply = preview.querySelector('#cc-apply-rewrite');
+    const original = 'Help with QA before releases.';
+    const conflict = 'This is an entry-level role, but you’ll need 5 years of React experience.';
+    const [responsibility, experience] = results.querySelectorAll('article');
+
+    function showSampleFeedback() {
+      responsibility.hidden = !description.value.includes(original);
+      experience.hidden = !description.value.includes(conflict);
+      results.hidden = responsibility.hidden && experience.hidden;
+      resultStatus.textContent = results.hidden
+        ? 'This preview shows feedback for the original sample wording.'
+        : 'Review each suggestion before making changes.';
+      apply.disabled = !rewrite.value.trim() || responsibility.hidden;
+    }
+
+    runReview.addEventListener('click', () => {
+      showSampleFeedback();
+      draftStatus.textContent = '';
+      runReview.textContent = 'Review draft again';
+    });
+
+    description.addEventListener('input', () => {
+      results.hidden = true;
+      resultStatus.textContent = 'Draft edited. Review it again to refresh suggestions.';
+      draftStatus.textContent = '';
+    });
+
+    rewrite.addEventListener('input', () => {
+      apply.disabled = !rewrite.value.trim();
+    });
+
+    apply.addEventListener('click', () => {
+      const replacement = rewrite.value.trim();
+      if (!replacement || !description.value.includes(original)) return;
+      description.value = description.value.replace(original, () => replacement);
+      showSampleFeedback();
+      description.focus();
+      const replacementEnd = description.value.indexOf(replacement) + replacement.length;
+      description.setSelectionRange(replacementEnd, replacementEnd);
+      draftStatus.textContent = 'Rewrite applied to the draft.';
+    });
+  })();
+</script>

@@ -6,6 +6,8 @@ const { requireSameOrigin } = require('../middleware/requireSameOrigin');
 const { JOB_COLUMNS, isObject, readJobFields, recruiterJob } = require('../domain/recruiterJobs');
 const { runJobAlerts } = require('../domain/jobAlerts');
 const { APPLICATION_STATUSES, APPLICATION_STATUS_IDS } = require('../domain/applications');
+const { createPostingDrafter, DRAFT_FIELDS } = require('../services/postingDraft');
+const { ResumeAnalysisError } = require('../services/resumeAnalysis');
 
 // Aggregate once for a listing, rather than querying applications per posting.
 const JOB_SELECT = `SELECT j.*, COALESCE(counts.application_count, 0) AS applicationCount
@@ -15,13 +17,46 @@ const JOB_SELECT = `SELECT j.*, COALESCE(counts.application_count, 0) AS applica
 const NOT_FOUND = { error: 'This job posting could not be found.' };
 const DELETE_CONFLICT = { error: 'This posting has applications and cannot be deleted. Close it instead.' };
 
-function createRecruiterRouter(database) {
+function createRecruiterRouter(database, { generatePostingDraft = createPostingDrafter() } = {}) {
   const router = express.Router();
+  const draftsInProgress = new Set();
+  const draftCooldown = new Set();
   router.use((request, response, next) => {
     response.set('Cache-Control', 'no-store');
     next();
   });
   router.use(createAuthorizeRecruiter(database), requireSameOrigin);
+
+  router.post('/posting-draft', async (request, response, next) => {
+    const { body } = request;
+    if (!isObject(body) || Object.entries(body).some(([key, value]) => !Object.hasOwn(DRAFT_FIELDS, key) ||
+        typeof value !== 'string' || value.length > DRAFT_FIELDS[key] || value.includes('\0'))) {
+      return response.status(400).json({ error: 'Use up to 5,000 characters for notes and 200 each for the job title and company.' });
+    }
+    const input = { description: body.description?.trim() || '', title: body.title?.trim() || '', company: body.company?.trim() || '' };
+    if (!input.description && !input.title) {
+      return response.status(400).json({ error: 'Add a job title or a few notes to generate a description.' });
+    }
+    const { id } = request.authenticatedUser;
+    if (draftsInProgress.has(id) || draftCooldown.has(id) || draftsInProgress.size >= 4) {
+      return response.status(429).json({ error: 'Please wait a few seconds before generating another draft.' });
+    }
+
+    draftsInProgress.add(id);
+    try {
+      const draft = await generatePostingDraft(input);
+      draftCooldown.add(id);
+      setTimeout(() => draftCooldown.delete(id), 3000).unref();
+      return response.json(draft);
+    } catch (error) {
+      if (error instanceof ResumeAnalysisError) {
+        return response.status(error.status).json({ error: error.message, code: error.code });
+      }
+      return next(error);
+    } finally {
+      draftsInProgress.delete(id);
+    }
+  });
 
   router.param('id', (request, response, next, id) => {
     if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) {

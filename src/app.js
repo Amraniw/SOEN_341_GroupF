@@ -42,7 +42,7 @@ function createApp(database, options = {}) {
     recommendJobs: options.recommendJobs,
   }));
   app.use('/api/applications', createApplicationRouter(database));
-  app.use('/api/recruiter', createRecruiterRouter(database));
+  app.use('/api/recruiter', createRecruiterRouter(database, { generatePostingDraft: options.generatePostingDraft }));
   app.use(
     '/api/resumes',
     createResumeRouter(database, {

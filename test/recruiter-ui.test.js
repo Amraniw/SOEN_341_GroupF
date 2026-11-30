@@ -546,7 +546,9 @@ describe('Sprint 3 posting-management improvements', () => {
     const closingFact = (title) => card(get, title).children[1].children.find((span) => /Clos/.test(span.textContent));
     assert.match(closingFact('Late').textContent, /^Closing date passed:/);
     assert.equal(closingFact('Late').className, 'recruiter-warning');
-    assert.match(card(get, 'Late').textContent, /The closing date has passed, but job seekers can still apply until you close this posting\./);
+    assert.match(card(get, 'Late').textContent, /Expired/);
+    assert.match(card(get, 'Late').textContent, /Update or remove the date to make the posting available again/);
+    assert.doesNotMatch(card(get, 'Late').textContent, /View public posting/);
     assert.match(closingFact('Upcoming').textContent, /^Closes /);
     assert.equal(card(get, 'Upcoming').querySelectorAll('p').length, 1); // company line only, no note
     assert.match(closingFact('Closed late').textContent, /^Closing date passed:/);

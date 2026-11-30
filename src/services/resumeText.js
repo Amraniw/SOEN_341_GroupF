@@ -3,6 +3,12 @@ const path = require('node:path');
 const { fork } = require('node:child_process');
 const { MAX_RESUME_SIZE_BYTES } = require('../middleware/resumeUpload');
 
+function redactContactDetails(text) {
+  return text
+    .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, ' ')
+    .replace(/(?:\+?1[ .-]?)?(?:\(\d{3}\)|\b\d{3})[ .-]?\d{3}[ .-]?\d{4}\b/g, ' ');
+}
+
 async function extractResumeText(filePath) {
   const file = await fs.open(filePath, 'r');
   let data;
@@ -30,10 +36,7 @@ async function extractResumeText(filePath) {
       parser.once('exit', () => reject(new Error('PDF extraction stopped.')));
       parser.send(data, (error) => { if (error) reject(error); });
     });
-    const text = extracted
-      .replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' ')
-      .replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi, ' ')
-      .replace(/(?:\+?1[ .-]?)?(?:\(\d{3}\)|\b\d{3})[ .-]?\d{3}[ .-]?\d{4}\b/g, ' ')
+    const text = redactContactDetails(extracted.replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' '))
       .split('\n').map((line) => line.replace(/ {2,}/g, ' ').trim()).join('\n')
       .replace(/\n{3,}/g, '\n\n').trim();
     return (text.match(/\p{L}/gu) || []).length >= 20 ? text : '';
@@ -43,4 +46,4 @@ async function extractResumeText(filePath) {
   }
 }
 
-module.exports = { extractResumeText };
+module.exports = { extractResumeText, redactContactDetails };

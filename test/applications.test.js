@@ -79,6 +79,25 @@ describe('US-06 and US-07: job application submission and tracking', () => {
     assert.deepEqual(history, [{ status: 'applied' }]);
   });
 
+  test('the closing date is inclusive and expiration hides postings without losing applications', async () => {
+    const first = await signedInAgent();
+    const second = await signedInAgent();
+    await database.run("UPDATE jobs SET closing_date = date('now', 'localtime') WHERE id = ?", openJobId);
+    assert.equal((await first.get('/api/jobs').expect(200)).body.items[0].id, openJobId);
+    await first.get(`/api/jobs/${openJobId}`).expect(200);
+    const result = await first.post('/api/applications').send({ jobId: openJobId }).expect(201);
+    const applicationId = result.body.application.id;
+
+    await database.run("UPDATE jobs SET closing_date = date('now', 'localtime', '-1 day') WHERE id = ?", openJobId);
+    assert.deepEqual((await first.get('/api/jobs').expect(200)).body.items, []);
+    await first.get(`/api/jobs/${openJobId}`).expect(404);
+    await second.post('/api/applications').send({ jobId: openJobId }).expect(404);
+    const { body } = await first.get('/api/applications?includeHistory=1').expect(200);
+    assert.equal(body.items[0].id, applicationId);
+    assert.equal(body.items[0].history[0].status, 'applied');
+    await first.get(`/api/applications/${applicationId}`).expect(200);
+  });
+
   test('the same user cannot submit a duplicate application', async () => {
     const agent = await signedInAgent();
     await agent.post('/api/applications').send({ jobId: openJobId }).expect(201);

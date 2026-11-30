@@ -101,6 +101,7 @@ if (session) {
       </div>
       <div class="resume-receipt-actions">
         <span class="resume-upload-date">${escapeHtml(formatDate(resume.uploadedAt))}</span>
+        <a class="text-link resume-view-link" href="/api/resumes/${resume.id}/pdf" target="_blank" rel="noopener" aria-label="View ${name} (opens in a new tab)">View PDF</a>
         ${defaultAction}
         <button class="resume-delete-button" type="button" data-delete-resume data-label="Delete ${name}" aria-label="Delete ${name}">
           ${icon('trash')}<span data-delete-label>Delete</span>

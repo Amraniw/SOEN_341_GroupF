@@ -2,7 +2,7 @@ import { request } from './api.js';
 import { companyMark } from './job-shared.js';
 import { escapeHtml, formatDate, formatDateTime } from './ui.js';
 import { session } from './workspace.js';
-import { renderActivity, renderHistory } from './application-visuals.mjs';
+import { historyForApplication, renderActivity, renderAnalyticsDetails, renderHistory } from './application-visuals.mjs';
 
 if (session) {
   const list = document.querySelector('#application-list');
@@ -13,14 +13,18 @@ if (session) {
   let applications = [];
   let statuses = [];
   let loadGeneration = 0;
+  let analyticsGeneration = 0;
   const expandedApplications = new Set();
+  const pendingTimelines = new Set();
   const analytics = document.createElement('section');
   analytics.className = 'application-analytics';
   analytics.setAttribute('aria-label', 'Application analytics');
-  analytics.innerHTML = `<div class="applications-toolbar"><div><h2>At a glance</h2><p>Applications submitted in your selected period.</p></div><div class="analytics-controls"><label class="application-filter">Submitted within<select id="analytics-range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All time</option></select></label><button type="button" class="button button-secondary" id="analytics-refresh">Refresh</button></div></div><div id="analytics-content" aria-live="polite"></div>`;
+  analytics.innerHTML = `<div class="applications-toolbar"><div><h2>At a glance</h2><p>The selected period applies to the totals, trends, and recent activity.</p></div><div class="analytics-controls"><label class="application-filter">Submitted within<select id="analytics-range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="all">All time</option></select></label><button type="button" class="button button-secondary" id="analytics-refresh">Refresh</button></div></div><div id="analytics-content" aria-live="polite"></div><div id="application-calendar"></div><div id="analytics-details" aria-live="polite"></div>`;
   document.querySelector('.application-overview').prepend(analytics);
   const range = analytics.querySelector('#analytics-range');
   const insights = analytics.querySelector('#analytics-content');
+  const calendar = analytics.querySelector('#application-calendar');
+  const analyticsDetails = analytics.querySelector('#analytics-details');
   // Accept/decline state: which offer is awaiting confirmation, and any error to show.
   let offerConfirm = null;
   let offerBusy = false;
@@ -84,11 +88,32 @@ if (session) {
       <div class="application-panel ${expanded ? 'is-expanded' : ''}" id="application-details-${application.id}" aria-hidden="${!expanded}" ${expanded ? '' : 'inert'}>
         <div class="application-panel-inner"><div class="application-panel-content">
           ${description ? `<p class="application-description">${escapeHtml(description)}</p>` : ''}
-          <div class="application-journey">${renderHistory(application.history || [], escapeHtml, formatDateTime)}</div>
+          <div class="application-journey">${renderTimeline(application)}</div>
           ${offerPanel(application)}
         </div></div>
       </div>
     </li>`;
+  }
+
+  function renderTimeline(application) {
+    return renderHistory(historyForApplication(application), escapeHtml, formatDateTime);
+  }
+
+  async function loadTimeline(application) {
+    if (!application || Array.isArray(application.history) || pendingTimelines.has(application)) return;
+    pendingTimelines.add(application);
+    try {
+      // Older servers provide full timeline data through application details.
+      const result = await request(`/applications/${application.id}`, undefined, 'GET');
+      if (!applications.includes(application) || !Array.isArray(result.application?.history)) return;
+      application.history = result.application.history;
+      const timeline = list.querySelector(`#application-details-${application.id} .application-journey`);
+      if (timeline) timeline.innerHTML = renderTimeline(application);
+    } catch {
+      // The submission and current status remain visible while a retry is possible.
+    } finally {
+      pendingTimelines.delete(application);
+    }
   }
 
   function render() {
@@ -132,29 +157,53 @@ if (session) {
     feedback.hidden = true;
     status.textContent = 'Loading applications…';
     try {
-      insights.textContent = 'Loading insights…';
-      const [result, yearly] = await Promise.all([
-        request(`/applications/analytics?range=${range.value}`, undefined, 'GET'),
-        request('/applications', undefined, 'GET'),
-      ]);
+      const result = await request('/applications?includeHistory=1', undefined, 'GET');
       if (generation !== loadGeneration) return;
       applications = result.items;
       statuses = result.statuses;
+      hideTooltip();
+      calendar.innerHTML = renderActivity(applications, escapeHtml);
       const selectedStatus = filter.value;
-      insights.innerHTML = `<div class="analytics-metrics"><div><strong>${result.total}</strong><span>Submitted</span></div><div><strong>${result.active}</strong><span>Active applications</span></div><div><strong>${result.statuses.find((s) => s.id === "offered")?.count || 0}</strong><span>Offers</span></div></div>${renderActivity(yearly.items, "all", escapeHtml)}`;
       filter.innerHTML = '<option value="">All statuses</option>' + statuses.map(({ id, name }) => `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('');
       filter.value = statuses.some(({ id }) => id === selectedStatus) ? selectedStatus : "";
       render();
+      for (const application of applications) {
+        if (expandedApplications.has(String(application.id))) loadTimeline(application);
+      }
     } catch (error) {
       if (generation !== loadGeneration) return;
-      insights.textContent = 'Insights are unavailable. Use Try again below.';
       status.textContent = 'Applications could not be loaded.';
       list.innerHTML = '';
       feedback.innerHTML = `<div class="empty-state" role="alert"><h3>We couldn’t load your applications.</h3><p>${escapeHtml(error.message)}</p><button class="button button-secondary" type="button" data-retry-applications>Try again</button></div>`;
       feedback.hidden = false;
+      if (!calendar.hasChildNodes()) calendar.textContent = 'Application activity is unavailable.';
     } finally {
       if (generation === loadGeneration) list.setAttribute('aria-busy', 'false');
     }
+  }
+
+  async function loadAnalytics() {
+    const generation = ++analyticsGeneration;
+    const period = range.value;
+    insights.textContent = 'Loading insights…';
+    analyticsDetails.textContent = '';
+    insights.setAttribute('aria-busy', 'true');
+    try {
+      const result = await request(`/applications/analytics?range=${period}`, undefined, 'GET');
+      if (generation !== analyticsGeneration) return;
+      const offers = result.statuses.find(({ id }) => id === 'offered')?.count || 0;
+      insights.innerHTML = `<div class="analytics-metrics"><div><strong>${result.total}</strong><span>Submitted</span></div><div><strong>${result.active}</strong><span>Active applications</span></div><div><strong>${offers}</strong><span>Offers</span></div></div>`;
+      analyticsDetails.innerHTML = renderAnalyticsDetails(result, escapeHtml, formatDateTime);
+    } catch {
+      if (generation === analyticsGeneration) insights.textContent = 'Insights are unavailable. Use Refresh to try again.';
+    } finally {
+      if (generation === analyticsGeneration) insights.setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function refresh() {
+    loadApplications();
+    loadAnalytics();
   }
 
   list.addEventListener('click', (event) => {
@@ -169,11 +218,12 @@ if (session) {
     panel.classList.toggle('is-expanded', expanded);
     panel.setAttribute('aria-hidden', String(!expanded));
     panel.inert = !expanded;
+    if (expanded) loadTimeline(applications.find((application) => String(application.id) === id));
   });
 
   filter.addEventListener('change', render);
-  range.addEventListener('change', loadApplications);
-  analytics.querySelector('#analytics-refresh').addEventListener('click', loadApplications);
+  range.addEventListener('change', loadAnalytics);
+  analytics.querySelector('#analytics-refresh').addEventListener('click', refresh);
   const tooltip = document.createElement('div');
   tooltip.id = 'activity-tooltip';
   tooltip.className = 'activity-tooltip';
@@ -205,8 +255,6 @@ if (session) {
   document.addEventListener('keydown', (event) => { if (event.key === 'Escape') hideTooltip(); });
   window.addEventListener('scroll', hideTooltip, true);
   window.addEventListener('resize', hideTooltip);
-  range.addEventListener('change', hideTooltip);
-  analytics.querySelector('#analytics-refresh').addEventListener('click', hideTooltip);
   document.addEventListener('click', (event) => {
     const day = event.target.closest('[data-day-label]');
     if (day) analytics.querySelector('.calendar-selection').textContent = day.dataset.dayLabel;
@@ -238,5 +286,5 @@ if (session) {
     }
   });
 
-  loadApplications();
+  refresh();
 }

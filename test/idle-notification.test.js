@@ -47,9 +47,12 @@ describe('Idle warning notification', () => {
   test('does not add another while the latest idle warning is unread', async () => {
     const agent = await signIn();
     const first = await agent.post('/api/notifications/idle-warning').send({}).expect(201);
+    await database.run("UPDATE notifications SET title = '67', message = 'Old idle warning' WHERE id = ?", first.body.notification.id);
     const second = await agent.post('/api/notifications/idle-warning').send({}).expect(200);
     assert.equal(second.body.created, false);
     assert.equal(second.body.notification.id, first.body.notification.id);
+    assert.equal(second.body.notification.title, 'Still there?');
+    assert.equal(second.body.notification.message, idleWarningNotification().message);
     assert.equal((await database.get('SELECT COUNT(*) AS n FROM notifications')).n, 1);
   });
 

@@ -85,7 +85,7 @@ before(async () => {
   directory = await fs.mkdtemp(path.join(os.tmpdir(), 'careerconnect-ai-review-'));
   database = await initializeDatabase(':memory:');
   await database.run(`INSERT INTO jobs (id, title, company, location, category, description, status, demo_key) VALUES
-    (1, 'Firmware Intern', 'Company One', 'Toronto', 'engineering', 'Build embedded firmware. Debug hardware using oscilloscopes. Develop automated tests. ROS 2 experience preferred.', 'open', NULL),
+    (1, 'Firmware Intern', 'Company One', 'Toronto', 'engineering', 'Build embedded firmware. Debug hardware using oscilloscopes. Develop automated tests. ROS 2 experience preferred. The role requires board bring-up experience.', 'open', NULL),
     (2, 'Embedded Intern', 'Company Two', 'Toronto', 'engineering', 'Test embedded systems.', 'open', 'test-demo'),
     (3, 'Closed Role', 'Company Three', 'Toronto', 'engineering', 'Test embedded systems.', 'closed', NULL)`);
   const analyzeResume = createResumeAnalyzer({ apiKey: 'test-only', model: 'test-model', async fetchResponse(url, options) {
@@ -302,9 +302,9 @@ const defaultResumeLines = ['EMBEDDED SOFTWARE ENGINEER', 'Built embedded firmwa
 const firmwareMatch = {
   jobId: '1', alignment: 'strong',
   reasons: [
-    { resumeEvidence: 'embedded firmware for flight controls', postingEvidence: 'Build embedded firmware' },
-    { resumeEvidence: 'Used oscilloscopes to debug prototypes', postingEvidence: 'Debug hardware using oscilloscopes' },
-    { resumeEvidence: 'wrote automated tests', postingEvidence: 'Develop automated tests' },
+    { source: 'resume', candidateEvidence: 'embedded firmware for flight controls', postingEvidence: 'Build embedded firmware' },
+    { source: 'resume', candidateEvidence: 'Used oscilloscopes to debug prototypes', postingEvidence: 'Debug hardware using oscilloscopes' },
+    { source: 'resume', candidateEvidence: 'wrote automated tests', postingEvidence: 'Develop automated tests' },
   ],
   consideration: 'ROS 2 experience',
 };
@@ -321,23 +321,24 @@ test('job matching uses the chosen default, sends only a shortlist, and outputs 
       { ...firmwareMatch, jobId: '99999' }, { ...firmwareMatch, jobId: '3' },
       { ...firmwareMatch, jobId: '20' },
       { ...firmwareMatch, company: 'Fabricated company', reasons: [
-        { resumeEvidence: 'Invented certification', postingEvidence: 'Build embedded firmware' },
+        { source: 'resume', candidateEvidence: 'Invented certification', postingEvidence: 'Build embedded firmware' },
         ...firmwareMatch.reasons,
       ] },
       firmwareMatch,
     ] });
     const { body } = await applicant.post(matchesEndpoint).send({}).expect('Cache-Control', 'no-store').expect(200);
     assert.deepEqual(body, {
-      resume: { id: chosen, originalName: 'Chosen.pdf' }, outcome: 'matched', matches: [{
+      resume: { id: chosen, originalName: 'Chosen.pdf' }, usesProfile: false, outcome: 'matched', matches: [{
         job: { id: 1, title: 'Firmware Intern', company: 'Company One', location: 'Toronto', workplaceType: null, isDemo: false },
         alignment: 'strong',
         summary: 'The role calls for work such as “Build embedded firmware”. Your resume shows relevant experience, including “embedded firmware for flight controls”.',
-        strengths: firmwareMatch.reasons.map(({ resumeEvidence }) => resumeEvidence),
+        strengths: firmwareMatch.reasons.map(({ candidateEvidence }) => candidateEvidence),
         consideration: 'Consider how you would demonstrate “ROS 2 experience” when applying.',
       }],
     });
     const { input } = matchCalls.at(-1);
     assert.match(input.resumeText, /Built embedded firmware/);
+    assert.equal(input.profileText, '');
     assert.doesNotMatch(input.resumeText, /Unselected|private@example\.test|514-555-0133/);
     assert.deepEqual(input.postings.map(({ id }) => id).sort(), ['1', '2']);
     assert.ok(input.postings.every((posting) => Object.keys(posting).length === 3));
@@ -349,17 +350,96 @@ test('job matching uses the chosen default, sends only a shortlist, and outputs 
 test('job matching rejects repeated evidence and omits unsupported considerations', async () => {
   const applicant = await register('evidence@example.test');
   await upload(applicant, 'Firmware', pdf(defaultResumeLines));
-  const [first, second] = firmwareMatch.reasons;
+  const [first] = firmwareMatch.reasons;
   replyToMatching = async () => ({ isResume: true, matches: [{
-    ...firmwareMatch, reasons: [first, { ...first, resumeEvidence: 'embedded firmware' }, second],
+    ...firmwareMatch, reasons: [
+      { ...first, candidateEvidence: first.candidateEvidence.toUpperCase() },
+      { ...first, candidateEvidence: 'embedded firmware' },
+      { ...first, candidateEvidence: 'scopes to debug prototypes' },
+    ],
   }] });
-  const repeated = await applicant.post(matchesEndpoint).send({}).expect(502);
-  assert.equal(repeated.body.code, 'ai_invalid_output');
+  const repeated = await applicant.post(matchesEndpoint).send({}).expect(200);
+  assert.deepEqual(repeated.body.matches[0].strengths, [first.candidateEvidence]);
+
+  replyToMatching = async () => ({ isResume: true, matches: [{
+    ...firmwareMatch, reasons: [{ ...first, source: 'profile' }],
+  }] });
+  const mislabeled = await applicant.post(matchesEndpoint).send({}).expect(502);
+  assert.equal(mislabeled.body.code, 'ai_invalid_output');
 
   replyToMatching = async () => ({ isResume: true, matches: [{ ...firmwareMatch, consideration: 'Invented qualification' }] });
   const verified = await applicant.post(matchesEndpoint).send({}).expect(200);
   assert.equal(verified.body.matches[0].strengths.length, 3);
   assert.equal(verified.body.matches[0].consideration, null);
+
+  replyToMatching = async () => ({ isResume: true, matches: [{ ...firmwareMatch, consideration: 'board bring-up experience' }] });
+  const requiredGap = await applicant.post(matchesEndpoint).send({}).expect(200);
+  assert.equal(requiredGap.body.matches[0].alignment, 'potential');
+  assert.match(requiredGap.body.matches[0].consideration, /board bring-up/);
+});
+
+test('uses both saved sources, refreshes matches after profile edits, and falls back for an empty profile', async () => {
+  const applicant = await register('profile-matching@example.test');
+  const resumeId = await upload(applicant, 'Firmware', pdf(defaultResumeLines));
+  const { writeEntries } = await import('../src/pages/assets/profile-fields.mjs');
+  await otherUser.put('/api/profile').send({ headline: 'Other account only', skills: 'Private unrelated qualification' }).expect(201);
+  await database.run(`INSERT INTO jobs (id, title, company, location, category, description) VALUES
+    (31, 'Robotics Engineer', 'Workshop', 'Toronto', 'engineering', 'Build embedded firmware. Integrate ROS 2 navigation.'),
+    (32, 'Validation Engineer', 'Lab', 'Toronto', 'engineering', 'Build embedded firmware. Maintain CAN bus test rigs.')`);
+  try {
+    for (const [id, skill, task, field] of [
+      ['31', 'ROS 2 navigation', 'Integrate ROS 2 navigation', 'experience'],
+      ['32', 'CAN bus test rigs', 'Maintain CAN bus test rigs', 'skills'],
+    ]) {
+      await applicant.put('/api/profile').send({
+        headline: 'Embedded engineer',
+        [field]: field === 'experience' ? writeEntries([{ role: 'Robotics developer', description: skill }], 'experience') : skill,
+        summary: 'Contact me at contact@example.test or 514-555-0133', phone: '(555) 867-5309',
+        website: 'https://example.test/hidden', location: 'Private location',
+      }).expect(id === '31' ? 201 : 200);
+      replyToMatching = async ({ resumeText, profileText, postings }) => {
+        assert.match(resumeText, /firmware for flight controls/);
+        assert.ok(profileText.includes(skill));
+        assert.doesNotMatch(profileText, /CCPROFILE|Other account|Private unrelated|contact@example|514-555|867-5309|hidden|Private location/);
+        assert.equal(profileText.includes('ROS 2 navigation'), id === '31');
+        assert.ok(postings.some(({ id: candidate }) => candidate === id));
+        return { isResume: true, matches: [{ ...firmwareMatch, jobId: id, reasons: [
+          firmwareMatch.reasons[0], { source: 'profile', candidateEvidence: skill, postingEvidence: task },
+          { source: 'profile', candidateEvidence: 'Private unrelated qualification', postingEvidence: task },
+        ], consideration: skill }] };
+      };
+      const { body } = await applicant.post(matchesEndpoint).send({}).expect(200);
+      assert.equal(body.resume.id, resumeId);
+      assert.equal(body.usesProfile, true);
+      assert.equal(body.matches[0].job.id, Number(id));
+      assert.match(body.matches[0].summary, /Your resume.*Your professional profile/);
+      assert.deepEqual(body.matches[0].strengths, [firmwareMatch.reasons[0].candidateEvidence, skill]);
+      assert.equal(body.matches[0].consideration, null);
+    }
+    await applicant.put('/api/profile').send({ headline: 'contact@example.test' }).expect(200);
+    replyToMatching = async (input) => {
+      assert.equal(input.profileText, '');
+      return { isResume: true, matches: [firmwareMatch] };
+    };
+    const { body } = await applicant.post(matchesEndpoint).send({}).expect(200);
+    assert.equal(body.usesProfile, false);
+    assert.equal(body.matches[0].job.id, 1);
+  } finally {
+    await database.run('DELETE FROM jobs WHERE id IN (31, 32)');
+  }
+});
+
+test('job matching asks for a rerun when the professional profile changes in flight', async () => {
+  const applicant = await register('changing-profile@example.test');
+  await upload(applicant, 'Firmware', pdf(defaultResumeLines));
+  replyToMatching = async () => {
+    await applicant.put('/api/profile').send({ headline: 'Updated firmware profile' }).expect(201);
+    return { isResume: true, matches: [firmwareMatch] };
+  };
+  const response = await applicant.post(matchesEndpoint).send({}).expect(409);
+  assert.match(response.body.error, /professional profile changed/);
+  replyToMatching = async () => ({ isResume: true, matches: [firmwareMatch] });
+  await applicant.post(matchesEndpoint).send({}).expect(200);
 });
 
 test('shortlisting caps the catalog sent to AI and prioritizes experience in titles or structured requirements', () => {
@@ -371,6 +451,13 @@ test('shortlisting caps the catalog sent to AI and prioritizes experience in tit
   assert.equal(postings.length, 24);
   assert.equal(postings[0].id, '100');
   assert.match(postings[0].description, /Embedded firmware/);
+});
+
+test('shortlisting keeps relevant postings when the only overlapping qualification comes from the profile', () => {
+  const firmware = Array.from({ length: 30 }, (_, id) => ({ id, title: 'Firmware engineer', description: 'Develop embedded firmware' }));
+  const jobs = [...firmware, { id: 100, title: 'Robotics engineer', description: 'Integrate ROS 2 navigation' }];
+  assert.ok(!shortlistJobs(jobs, 'Developed embedded firmware').some(({ id }) => id === '100'));
+  assert.ok(shortlistJobs(jobs, 'Developed embedded firmware', 'Integrated ROS 2 navigation').some(({ id }) => id === '100'));
 });
 
 test('job matching rejects unauthenticated users, recruiters, cross-origin requests and resume overrides without calling AI', async () => {

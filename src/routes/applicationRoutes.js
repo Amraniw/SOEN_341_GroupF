@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createAuthenticateUser } = require('../middleware/authenticateUser');
 const { requireSameOrigin } = require('../middleware/requireSameOrigin');
+const { availablePosting } = require('../domain/jobs');
 const {
   APPLICATION_STATUSES,
   OFFER_RESPONSES,
@@ -48,6 +49,28 @@ const APPLICATION_SELECT = `
   FROM applications a
   JOIN jobs j ON j.id = a.job_id
   JOIN job_categories c ON c.id = j.category`;
+const AVAILABLE_JOB = `SELECT id FROM jobs WHERE id = ? AND ${availablePosting()}`;
+const UNAVAILABLE_JOB = { error: 'This job posting is no longer available.' };
+
+function statusEvent({ status, changed_at }) {
+  return { status, statusLabel: applicationStatusName(status), changedAt: changed_at };
+}
+
+async function withTimelines(database, rows, userId, cutoff = '0000-01-01') {
+  if (!rows.length) return [];
+  const events = await database.all(
+    `SELECT h.application_id, h.status, h.changed_at
+     FROM application_status_history h JOIN applications a ON a.id = h.application_id
+     WHERE a.user_id = ? AND date(a.applied_at) >= ?
+     ORDER BY datetime(h.changed_at), h.id`, userId, cutoff
+  );
+  const histories = new Map();
+  for (const event of events) {
+    if (!histories.has(event.application_id)) histories.set(event.application_id, []);
+    histories.get(event.application_id).push(statusEvent(event));
+  }
+  return rows.map((row) => ({ ...publicApplication(row), history: histories.get(row.id) || [] }));
+}
 
 function createApplicationRouter(database) {
   const router = express.Router();
@@ -62,21 +85,18 @@ function createApplicationRouter(database) {
     if (Object.keys(request.query).some((key) => key !== 'range') || !['30', '90', 'all'].includes(range)) return response.status(400).json({ error: 'Choose a range of 30, 90, or all.' });
     try {
       const cutoff = range === 'all' ? '0000-01-01' : new Date(Date.now() - (Number(range) - 1) * 86400000).toISOString().slice(0, 10);
-      const rows = await database.all(`${APPLICATION_SELECT} WHERE a.user_id = ? AND date(a.applied_at) >= ? ORDER BY a.applied_at DESC, a.id DESC`, request.authenticatedUser.id, cutoff);
-      const events = await database.all(`SELECT h.application_id, h.status, h.changed_at
-        FROM application_status_history h JOIN applications a ON a.id = h.application_id
-        WHERE a.user_id = ? AND date(a.applied_at) >= ?
-        ORDER BY datetime(h.changed_at), h.id`, request.authenticatedUser.id, cutoff);
-      const histories = new Map();
-      for (const event of events) {
-        if (!histories.has(event.application_id)) histories.set(event.application_id, []);
-        histories.get(event.application_id).push({ status: event.status, statusLabel: applicationStatusName(event.status), changedAt: event.changed_at });
-      }
-      const history = await database.all(`SELECT a.id AS application_id, a.status, a.updated_at AS changed_at, j.title, j.company FROM applications a JOIN jobs j ON j.id = a.job_id WHERE a.user_id = ? AND date(a.updated_at) >= ? ORDER BY datetime(a.updated_at) DESC, a.id DESC LIMIT 100`, request.authenticatedUser.id, cutoff);
+      const userId = request.authenticatedUser.id;
+      const rows = await database.all(`${APPLICATION_SELECT} WHERE a.user_id = ? AND date(a.applied_at) >= ? ORDER BY a.applied_at DESC, a.id DESC`, userId, cutoff);
+      const [items, history] = await Promise.all([
+        withTimelines(database, rows, userId, cutoff),
+        database.all(`SELECT a.id AS application_id, h.status, h.changed_at, j.title, j.company
+          FROM application_status_history h JOIN applications a ON a.id = h.application_id JOIN jobs j ON j.id = a.job_id
+          WHERE a.user_id = ? AND date(h.changed_at) >= ? ORDER BY datetime(h.changed_at) DESC, h.id DESC LIMIT 100`, userId, cutoff),
+      ]);
       const counts = APPLICATION_STATUSES.map(({ id, name }) => ({ id, name, count: rows.filter((row) => row.status === id).length }));
       const months = new Map();
       for (const row of rows) { const month = row.applied_at.slice(0, 7); months.set(month, (months.get(month) || 0) + 1); }
-      return response.json({ range, cutoff, total: rows.length, active: rows.filter((row) => ['applied', 'under_review', 'interview'].includes(row.status)).length, statuses: counts, activity: [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count })), items: rows.map((row) => ({ ...publicApplication(row), history: histories.get(row.id) || [] })), history: history.map((row) => ({ applicationId: row.application_id, status: row.status, statusLabel: applicationStatusName(row.status), changedAt: row.changed_at, title: row.title, company: row.company })) });
+      return response.json({ range, cutoff, total: rows.length, active: rows.filter((row) => ['applied', 'under_review', 'interview'].includes(row.status)).length, statuses: counts, activity: [...months].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count })), items, history: history.map((row) => ({ applicationId: row.application_id, ...statusEvent(row), title: row.title, company: row.company })) });
     } catch (error) { return next(error); }
   });
 
@@ -89,7 +109,7 @@ function createApplicationRouter(database) {
         request.authenticatedUser.id
       );
       return response.json({
-        items: rows.map(publicApplication),
+        items: request.query.includeHistory === '1' ? await withTimelines(database, rows, request.authenticatedUser.id) : rows.map(publicApplication),
         total: rows.length,
         statuses: APPLICATION_STATUSES,
       });
@@ -141,11 +161,7 @@ function createApplicationRouter(database) {
       return response.json({
         application: {
           ...publicApplication(row),
-          history: history.map(({ status, changed_at }) => ({
-            status,
-            statusLabel: applicationStatusName(status),
-            changedAt: changed_at,
-          })),
+          history: history.map(statusEvent),
         },
       });
     } catch (error) {
@@ -261,12 +277,9 @@ function createApplicationRouter(database) {
         });
       }
 
-      const job = await database.get(
-        "SELECT id FROM jobs WHERE id = ? AND status = 'open'",
-        jobId
-      );
+      const job = await database.get(AVAILABLE_JOB, jobId);
       if (!job) {
-        return response.status(404).json({ error: 'This job posting is no longer available.' });
+        return response.status(404).json(UNAVAILABLE_JOB);
       }
 
       let result;
@@ -279,11 +292,13 @@ function createApplicationRouter(database) {
           `UPDATE applications
            SET status = 'applied', applied_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
                offer_response = NULL, offer_responded_at = NULL, quit_at = NULL
-           WHERE id = ? AND user_id = ? AND quit_at IS NOT NULL`,
+           WHERE id = ? AND user_id = ? AND quit_at IS NOT NULL AND EXISTS (${AVAILABLE_JOB})`,
           existing.id,
-          request.authenticatedUser.id
+          request.authenticatedUser.id,
+          jobId
         );
         if (restart.changes === 0) {
+          if (!(await database.get(AVAILABLE_JOB, jobId))) return response.status(404).json(UNAVAILABLE_JOB);
           return response.status(409).json({ error: 'You have already applied for this job.' });
         }
         await database.run('DELETE FROM application_resumes WHERE application_id = ?', existing.id);
@@ -318,8 +333,7 @@ function createApplicationRouter(database) {
 
       try {
         result = await database.run(
-          `INSERT INTO applications (user_id, job_id)
-           VALUES (?, ?)`,
+          `INSERT INTO applications (user_id, job_id) SELECT ?, id FROM jobs WHERE id = ? AND ${availablePosting()}`,
           request.authenticatedUser.id,
           jobId
         );
@@ -330,6 +344,7 @@ function createApplicationRouter(database) {
         throw error;
       }
 
+      if (!result.changes) return response.status(404).json(UNAVAILABLE_JOB);
       if (resumeContent) await database.run('INSERT INTO application_resumes (application_id, original_name, content) VALUES (?, ?, ?)', result.lastID, resume.original_name, resumeContent);
       const application = await database.get(
         `${APPLICATION_SELECT} WHERE a.id = ? AND a.user_id = ?`,

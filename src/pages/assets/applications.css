@@ -17,6 +17,17 @@
 .analytics-metrics > div:first-child { padding-left:0; border:0; }
 .analytics-metrics strong { font-size:30px; line-height:1.15; font-weight:650; letter-spacing:-1px; color:var(--brand); }
 .analytics-metrics span { color:var(--muted); font-size:12px; }
+.analytics-details { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:20px; margin-block:16px; }
+.analytics-details section, .analytics-recent { padding:16px; border:1px solid var(--border); border-radius:var(--radius-md); }
+.analytics-details h3, .analytics-recent h3 { font-size:15px; margin:0 0 10px; }
+.analytics-details p, .analytics-recent p { font-size:13px; margin:0; }
+.analytics-bars, .analytics-recent ul { display:grid; gap:8px; list-style:none; padding:0; margin:0; }
+.analytics-bars li { display:grid; grid-template-columns:minmax(75px,1fr) minmax(0,1fr) 3ch; align-items:center; gap:8px; font-size:12px; }
+.analytics-bars meter { width:100%; min-width:0; height:12px; }
+.analytics-bars meter::-webkit-meter-optimum-value { background:var(--brand); }
+.analytics-recent li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 14px; padding-top:8px; border-top:1px solid var(--border); font-size:12px; }
+.analytics-recent li div { display:grid; }
+.analytics-recent :is(span,time) { color:var(--muted); }
 .application-summary { display:flex; flex-wrap:wrap; gap:6px; border-top:1px solid var(--border); padding-top:16px; }
 .application-summary-item { display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid transparent; border-radius:24px; background:var(--canvas); color:var(--muted); font:inherit; font-size:11px; cursor:pointer; transition:background 160ms, border-color 160ms; }
 .application-summary-item strong { color:var(--ink); font-size:13px; }

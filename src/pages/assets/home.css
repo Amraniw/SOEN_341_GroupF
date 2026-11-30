@@ -582,8 +582,8 @@ html:has(.home-page) {
 
 .home-recruiters h2, .home-start h2 { font-size: clamp(27px, 3.2vw, 43px); }
 .home-recruiters p:not(.eyebrow), .home-start p { max-width: 52ch; margin: 12px 0; font-size: 14px; }
-.home-future { display: grid; gap: 4px; padding-inline-start: 20px; border-inline-start: 2px solid var(--border); }
-.home-future strong { color: var(--ink); }
+.home-recruiters { grid-template-columns: minmax(0, 1fr) auto; }
+.home-recruiters > .button { justify-self: start; }
 
 .home-start { border-top: 1px solid var(--border); background: var(--brand-soft); }
 .home-start > .container { padding-block: clamp(36px, 5vw, 64px); }
