@@ -267,8 +267,8 @@ function createApplicationRouter(database) {
       }
 
       const job = await database.get(
-        "SELECT id FROM jobs WHERE id = ? AND status = 'open'",
-        jobId
+        "SELECT id FROM jobs WHERE id = ? AND status = 'open' AND (closing_date IS NULL OR closing_date >= ?)",
+        jobId, require('../domain/jobAlerts').localDate()
       );
       if (!job) {
         return response.status(404).json({ error: 'This job posting is no longer available.' });

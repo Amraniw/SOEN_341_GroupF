@@ -285,7 +285,7 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
       // closing (reversible) and deleting (permanent) are not confused.
       const notes = [];
       if (closed) notes.push('Hidden from job search and closed to new applications. Existing applications are kept.');
-      else if (deadlinePassed) notes.push('The closing date has passed, but job seekers can still apply until you close this posting.');
+      else if (deadlinePassed) notes.push('The closing date has passed. This posting is hidden from search and no longer accepts applications. Extend its closing date to make it available again.');
       if (job.applicationCount > 0) {
         notes.push(closed ? 'This posting has applications, so it can’t be deleted.'
           : 'This posting has applications, so it can’t be deleted. Close it instead to stop new applications; its applications are kept.');
