@@ -131,3 +131,4 @@ The Sprint 4 integration passed 283 automated tests and ESLint without reported 
 - [AI Usage Logs](AI_Log)
 - [GitHub Issues](https://github.com/Amraniw/SOEN_341_GroupF/issues)
 - [GitHub Projects](https://github.com/Amraniw/SOEN_341_GroupF/projects)
+
