@@ -1,101 +1,66 @@
 # Sprint 4 Project Management
 
 **Project:** CareerConnect — SOEN 341, Group F  
-**Sprint deadline:** November 30, 2026
+**Sprint Deadline:** November 30, 2026
 
 ## 1. Sprint Planning
 
 ### Sprint Goal
 
-Finalize and integrate CareerConnect’s core workflows and AI features, improve software quality, and prepare a reliable final demonstration supported by tests, code reviews, and documented validation.
-
-Sprint 4 covers authentication and profile management, resume management, job discovery, application submission and tracking, recruiter tools, notifications, and application analytics. Integration must preserve existing functionality, including two-factor authentication and previously completed maintenance fixes.
-
-The AI scope includes Resume Feedback, profile-aware Job Recommendations, and the additional Job Description Writer. Each feature requires validation of output relevance, unsupported information, privacy considerations, limitations, and failure handling. TA approval must be confirmed for the additional team-proposed feature.
+Finalize CareerConnect's core functionality and AI features, improve software quality, complete integration, and prepare the application for final evaluation.
 
 ### Sprint Backlog
 
-| Feature or Work Area | Sprint 4 Scope |
-|---|---|
-| Authentication and Profile Management | Verify registration, login, sessions, profile editing, and existing two-factor authentication. |
-| Resume Management | Verify PDF upload, default selection, replacement, deletion, private viewing, and application resume snapshots. |
-| Job Search and Listings | Verify keyword, location, and category filters; job details; and consistent exclusion of closed or expired postings. |
-| Application Submission and Tracking | Preserve atomic submissions, coherent status progression, previous submission cycles, and protection against concurrent status updates. |
-| Recruiter Dashboard and Posting Management | Verify posting creation, editing, closing, reopening, applicant review, private resume access, and status updates. |
-| Notifications and Reminders | Verify recruiter notifications for submissions and job-seeker notifications for status changes, interviews, and upcoming deadlines. |
-| US-19 — Application Analytics Dashboard | Verify totals, status breakdowns, date filters, monthly activity, full-year heatmap, timelines, and latest-status Recent activity. |
-| US-17 — AI Resume Feedback | Validate feedback from authorized saved resumes, including strengths, improvements, invalid documents, and provider failures. |
-| US-12 — AI Job Recommendations | Validate recommendations using the default resume and saved professional profile, with resume-only fallback and evidence from existing available postings. |
-| US-20 — AI Job Description Writer | Validate editable drafts from recruiter notes, explicit application of generated text, missing-detail prompts, and failure handling. |
-| Software Quality and Integration | Maintain automated tests, ESLint, dependency security, CI, independent PR reviews, and regression protection. |
-| Sprint Deliverables | Complete meeting minutes, contribution records, individual AI usage PDF reports, the summary report, and demonstration preparation. |
+- Finalize and validate previous sprint features.
+- Complete US-12 — AI Job Recommendations.
+- Finalize US-17 — AI Resume Feedback.
+- Complete US-19 — Application Analytics Dashboard.
+- Implement US-20 — AI Job Description Writer.
+- Implement two-factor authentication.
+- Perform code reviews, static analysis, and corrective maintenance.
+- Maintain automated testing, CI, and project documentation.
 
-US-18 — AI Candidate Ranking is cancelled and is excluded from the implementation scope.
+Optional user stories US-11, US-13, US-14, US-15, and US-18 were cancelled.
 
-### Priorities
+### Priorities and Effort Estimation
 
-| Priority | Work Area | Reason |
+Effort is estimated on a scale of 1–5, where 5 represents the highest complexity.
+
+| Work Area | Priority | Effort |
 |---|---|---|
-| Critical | Final integration and regression protection | AI changes must preserve working authentication, submissions, resume snapshots, application history, and recruiter workflows. |
-| Critical | Tests, static analysis, and CI | The final integrated commit must pass automated verification before approval and merging. |
-| High | AI feature validation | Demonstrate relevant outputs, privacy awareness, limitations, and clear recovery from failures. |
-| High | Application analytics and status consistency | Dashboard totals, timelines, notifications, and current statuses must remain consistent. |
-| High | Recruiter and job-seeker acceptance testing | Verify the complete journey from publishing a posting to reviewing and updating an application. |
-| High | Independent code review | Record meaningful review findings and verify corrections through GitHub pull requests. |
-| High | Sprint documentation and demonstration | Ensure required evidence is accurate, complete, and available before evaluation. |
-
-### Effort Estimation
-
-The following proposed estimates use a 1–5 scale for final validation and integration work. A 1 represents a small verification task; a 5 represents extensive integration or investigation. These are planning estimates, not recorded hours.
-
-| Work Area | Estimated Effort |
-|---|---|
-| Authentication, profiles, and 2FA regression testing | 2 |
-| Resume management and submitted-PDF verification | 3 |
-| Job search, posting availability, and closing dates | 2 |
-| Submission transactions, status changes, and previous application cycles | 4 |
-| Recruiter dashboard and applicant-management verification | 3 |
-| Notifications and reminders across both roles | 3 |
-| Analytics, heatmap, date filters, and timelines | 3 |
-| AI Resume Feedback validation | 3 |
-| Profile-aware AI Job Recommendations validation | 4 |
-| AI Job Description Writer validation | 3 |
-| Final integration, CI, and review corrections | 4 |
-| Documentation and demonstration preparation | 3 |
-
-Application tracking, notifications, recruiter actions, and analytics share application data. Acceptance testing must therefore cover complete workflows across both account roles, rather than testing each screen independently.
+| Previous feature validation | High | 4 |
+| AI Job Recommendations | High | 4 |
+| AI Resume Feedback | High | 3 |
+| Application Analytics | High | 3 |
+| AI Job Description Writer | High | 3 |
+| Authentication and 2FA | High | 2 |
+| Static Analysis and Maintenance | High | 4 |
+| CI, Code Review and Integration | Critical | 4 |
+| Documentation | High | 3 |
 
 ### Team Capacity and Responsibilities
 
-Established implementation contributions and proposed final validation responsibilities are listed below. Final validation assignments should be confirmed by the team.
-
-| Member | Implementation or Quality Contribution | Proposed Final Validation Responsibility |
-|---|---|---|
-| Rayane Lkotbi | AI features, profile-aware matching, analytics improvements, sprint planning, and documentation | Validate live AI behavior, record representative outputs and limitations, and address AI review findings. |
-| Wassim Amrani | Application analytics, maintenance fixes, transaction safety, submission history, static analysis, dependency updates, and integration review | Verify regression results, review the resolved PR, and confirm analytics and submission consistency. |
-| Adam El Fadil | Two-factor authentication, workflow/CI contributions, and documentation | Verify authentication and 2FA behavior and assist with final CI verification. |
-| Suheil Almouhassel | Recruiter feature responsibilities from the preceding sprint | Verify posting management, applicant review, and recruiter access controls. |
-| Sadek Massinissa | Recruiter feature responsibilities from the preceding sprint | Verify applicant status updates, resume review, and recruiter workflow consistency. |
-| Carla Reis Lopez | Notification responsibilities from the preceding sprint | Verify notifications and reminders across job-seeker and recruiter accounts. |
-
-All members are responsible for their contribution records, individual AI usage reports, participation in acceptance testing, and explaining their work during the evaluation.
+| Member | Responsibilities |
+|---|---|
+| Rayane Lkotbi | AI features, analytics, project management, documentation and integration |
+| Wassim Amrani | Backend maintenance, analytics, static analysis and code review |
+| Adam El Fadil | Two-factor authentication and CI |
+| Suheil Almouhassel | Recruiter workflows and validation |
+| Sadek Massinissa | Recruiter workflows and validation |
+| Carla Reis Lopez | Notifications and reminders |
 
 ### Risks and Mitigation
 
 | Risk | Mitigation |
 |---|---|
-| Integration overwrites existing fixes | Resolve conflicts deliberately and retain regression tests for submissions, resume snapshots, application history, concurrent updates, and 2FA. |
-| Analytics displays duplicate or inconsistent statuses | Keep Recent activity to the latest status per application and preserve coherent progression in individual timelines. |
-| Submitted resumes are missing or replaced incorrectly | Verify application-specific PDF snapshots and preservation of previous submission cycles. |
-| Closed or expired postings remain available | Test search, public details, submission, notifications, and AI matching against the same availability rules. |
-| AI outputs contain unsupported information | Test representative and edge-case inputs, inspect generated claims, and document limitations. |
-| AI provider configuration, availability, or usage limits interrupt the demo | Verify the configured server beforehand and demonstrate clear failure messages without exposing the API key. |
-| Local success differs from CI results | Verify the final resolved commit through the Node.js 22 and 24 CI jobs. |
-| Review or documentation claims exceed available evidence | Record actual findings, commit references, test results, and pending work accurately. |
+| Feature regressions | Automated regression testing |
+| Merge conflicts | Peer review and controlled integration |
+| Incorrect AI outputs | Output validation and error handling |
+| Security vulnerabilities | Dependency auditing and access controls |
+| Coding inconsistencies | ESLint and coding standards |
+| CI failures | Automated testing and corrective commits |
 
 ## 2. Sprint 4 Work Plan
-
-All target dates below use the November 30 sprint deadline. Feature implementation, final approval, and integration are tracked separately.
 
 | Issue / Reference | Task | Type | Responsible Member(s) | Target Date | Priority | Status |
 |---|---|---|---|---|---|---|
@@ -108,28 +73,26 @@ All target dates below use the November 30 sprint deadline. Feature implementati
 | Maintenance Report | Static Analysis and Maintenance | Technical Task | Wassim | Nov. 30 | High | Completed |
 | PR #221 | Final Integration and Code Review | Pull Request | Rayane, Wassim | Nov. 30 | Critical | Completed |
 
-### Verification Baseline
+## 3. Final Verification
 
-The resolved `ai_feature` branch at commit `edd02d2` was verified locally with:
+- 283 automated tests passed, with zero failures or skipped tests.
+- ESLint passed without errors or warnings.
+- Dependency auditing reported zero vulnerabilities during maintenance.
+- Peer review and corrective changes completed.
+- CI passed on Node.js 22 and 24.
+- AI features implemented and live-tested.
+- Previous sprint functionality preserved.
+- Final integration into `main` completed.
 
-- 283 automated tests passed.
-- Zero failed or skipped tests.
-- ESLint completed without errors or warnings.
-- Dependency auditing reported zero vulnerabilities.
-- Existing maintenance fixes and two-factor authentication were preserved.
-- The conflict-resolution commit was pushed to update PR #221.
+## 4. Supporting Evidence
 
-These results describe the tested branch commit. They do not establish that the PR has received final approval, passed remote CI, or been merged into `main`.
+- [Sprint 4 Milestone](https://github.com/Amraniw/SOEN_341_GroupF/milestone/4)
+- [Sprint 4 Integration — PR #221](https://github.com/Amraniw/SOEN_341_GroupF/pull/221)
+- [CI Verification](https://github.com/Amraniw/SOEN_341_GroupF/actions/runs/46357461576)
+- [Coding Standards](../../Documentation/Coding_Standards.md)
+- [Static Analysis and Maintenance Report](../../Documentation/Static_Analysis_and_Maintenance.md)
+- [Sprint 4 Master Checklist](../../Documentation/Checklist/Sprint4_Checklist.md)
 
-### Completion Criteria
+## 5. Sprint Outcome
 
-Sprint 4 is ready for final evaluation when:
-
-- The final PR has successful test and static-analysis checks on Node.js 22 and 24.
-- Another team member has reviewed the changes and verified that review findings are addressed.
-- Approved changes are integrated into `main`.
-- Job-seeker and recruiter acceptance workflows pass on the final integrated version.
-- AI validation records cover purpose, inputs, prompts or model configuration, expected outputs, relevance, limitations, privacy, and failure handling.
-- TA approval is recorded for applicable team-proposed features.
-- Meeting minutes, contribution logs, individual AI usage PDF reports, and the Sprint 4 summary report are complete.
-- The team has rehearsed the demonstration and each member can explain their contribution.
+All planned implementation and technical integration tasks have been completed. CareerConnect is integrated into `main` and ready for final demonstration and evaluation.
