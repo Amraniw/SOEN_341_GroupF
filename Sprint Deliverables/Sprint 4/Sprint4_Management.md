@@ -40,7 +40,7 @@ Estimates use a 1–5 scale for the remaining Sprint 4 work. A 1 represents a st
 
 | User Story | Estimated Effort |
 |---|---|
-| US-19 — Application Analytics Dashboard | |
+| US-19 — Application Analytics Dashboard | 2 |
 | User Authentication and Profile Management | |
 | Job Search and Listings | |
 | Job Application Submission and Tracking | |
