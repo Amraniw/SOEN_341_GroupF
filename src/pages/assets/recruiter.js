@@ -1,13 +1,15 @@
 import { session } from './workspace.js';
 import { request } from './api.js';
 import { clearDisplaySession, signInUrl } from './session.js';
-import { formatDate } from './ui.js';
+import { formatDate, icon } from './ui.js';
 import { createRecruiterDashboard } from './recruiter-dashboard.mjs';
 import { setupCandidateReview } from './recruiter-candidates.js';
+import { mountPostingDraft } from './posting-draft.mjs';
 
 if (session?.user.role === 'recruiter') {
   const dashboard = createRecruiterDashboard({
     document, request, formatDate,
+    setupPostingDraft: ({ description, title, company }) => mountPostingDraft({ description, title, company, request, icon }),
     onUnauthorized(error) {
       if (error.status === 401) {
         clearDisplaySession();

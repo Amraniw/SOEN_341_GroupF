@@ -99,6 +99,9 @@ export function initJobMatches({ document, request, icon, initials, open }) {
   const button = panel.querySelector('#job-match-action');
   const buttonLabel = panel.querySelector('#job-match-action-label');
   const status = panel.querySelector('#job-match-status');
+  const profile = panel.querySelector('#job-match-profile');
+  const profileStatus = panel.querySelector('#job-match-profile-status');
+  const editProfile = panel.querySelector('#job-match-edit-profile');
   const browse = panel.querySelector('#job-match-browse');
   const list = panel.querySelector('#job-match-results');
   let defaultResume;
@@ -114,6 +117,7 @@ export function initJobMatches({ document, request, icon, initials, open }) {
     status.textContent = message;
     panel.dataset.state = state;
     browse.hidden = state !== 'empty';
+    profile.hidden = true;
   }
 
   function setButton(label, disabled) {
@@ -156,7 +160,7 @@ export function initJobMatches({ document, request, icon, initials, open }) {
 
     busy = true;
     setButton('Analyzing…', true);
-    setState('Reviewing your default resume…', 'loading');
+    setState('Reviewing your default resume and any saved profile details…', 'loading');
     list.replaceChildren();
     list.setAttribute('aria-busy', 'true');
     const activity = setTimeout(() => {
@@ -173,6 +177,11 @@ export function initJobMatches({ document, request, icon, initials, open }) {
       } else {
         list.replaceChildren(...matches.map((match) => renderMatch(document, match, icon, initials)));
         setState(count ? `${count} ${count === 1 ? 'role' : 'roles'} to explore` : outcomes[result.outcome] ?? outcomes.no_matches, count ? 'complete' : 'empty');
+        if (typeof result.usesProfile === 'boolean' && result.outcome !== 'no_open_jobs') {
+          profileStatus.textContent = result.usesProfile ? 'Based on your resume and professional profile.' : 'Based on your resume. Add profile details to improve future matches.';
+          editProfile.hidden = result.usesProfile;
+          profile.hidden = false;
+        }
         setButton('Find matches again', false);
       }
     } catch (error) {

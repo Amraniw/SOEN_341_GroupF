@@ -75,11 +75,11 @@ All team members will participate in testing, peer review, and preparing evidenc
 
 | Issue # | Issue Title | Issue Type | Responsible Member | Target Date | Priority | Status |
 |---|---|---|---|---|---|---|
-| #195 | US-19 — Application Analytics Dashboard | User Story | | | High | Open |
-| #200 | User Authentication and Profile Management | Task | | | High | Open |
-| #201 | Job Search and Listings | Task | | | High | Open |
-| #202 | Job Application Submission and Tracking | Task | | | High | Open |
-| #204 | Notifications and Analytics | Task | | | High | Open |
-| #17 | US-12 - AI Job Recommendations | User Story | | | High | Open |
+| #195 | US-19 — Application Analytics Dashboard | User Story | | | High | Completed |
+| #200 | User Authentication and Profile Management | Task | | | High | Completed |
+| #201 | Job Search and Listings | Task | | | High | Completed |
+| #202 | Job Application Submission and Tracking | Task | | | High | Completed |
+| #204 | Notifications and Analytics | Task | | | High | Completed |
+| #17 | US-12 - AI Job Recommendations | User Story | | | High | Completed |
 
 The work plan follows the six GitHub issues in the Sprint 4 milestone. The team will track owners, target dates, acceptance test results, and review evidence in the corresponding issues and pull requests.

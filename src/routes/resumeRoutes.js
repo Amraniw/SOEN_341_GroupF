@@ -6,7 +6,7 @@ const { createAuthenticateUser } = require('../middleware/authenticateUser');
 const { requireSameOrigin } = require('../middleware/requireSameOrigin');
 const { createResumeAnalyzer, ResumeAnalysisError } = require('../services/resumeAnalysis');
 const { extractResumeText } = require('../services/resumeText');
-const { JOB_CATEGORIES } = require('../domain/jobs');
+const { JOB_CATEGORIES, availablePosting } = require('../domain/jobs');
 const {
   DEFAULT_UPLOAD_DIRECTORY,
   createResumeUpload,
@@ -104,6 +104,32 @@ function createResumeRouter(database, options = {}) {
     try {
       const resume = await findDefaultResume(database, request.authenticatedUser.id);
       return response.json({ resume: resume ? toPublicResume(resume, true) : null });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.get('/:resumeId/pdf', authenticateUser, async (request, response, next) => {
+    const id = readResumeId(request.params.resumeId);
+    if (!id) return response.status(404).json(RESUME_NOT_FOUND);
+    try {
+      const resume = await database.get('SELECT stored_name FROM resumes WHERE id = ? AND user_id = ?', id, request.authenticatedUser.id);
+      if (!resume?.stored_name || path.basename(resume.stored_name) !== resume.stored_name) {
+        return response.status(404).json(RESUME_NOT_FOUND);
+      }
+      response.sendFile(resume.stored_name, {
+        root: uploadDirectory, cacheControl: false, lastModified: false,
+        headers: {
+          'Content-Type': 'application/pdf', 'Content-Disposition': 'inline; filename="resume.pdf"',
+          'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+        },
+      }, (error) => {
+        if (!error) return;
+        if (!response.headersSent && (error.status === 404 || error.code === 'ENOENT')) {
+          return response.status(404).json(RESUME_NOT_FOUND);
+        }
+        return next(error);
+      });
     } catch (error) {
       return next(error);
     }
@@ -218,7 +244,7 @@ function createResumeRouter(database, options = {}) {
 
       const postings = await database.all(
         `SELECT id, title, company, category, substr(description, 1, 400) AS description
-         FROM jobs WHERE status = 'open' AND category IN (${categoryParameters})
+         FROM jobs WHERE ${availablePosting()} AND category IN (${categoryParameters})
          ORDER BY created_at DESC, id DESC LIMIT ?`,
         ...reviewCategories,
         REVIEW_POSTING_LIMIT
@@ -230,7 +256,7 @@ function createResumeRouter(database, options = {}) {
         : [];
       const matches = matchedIds.length ? await database.all(
         `SELECT id, title, company, category, demo_key AS demoKey FROM jobs
-         WHERE status = 'open' AND id IN (${matchedIds.map(() => '?').join(', ')})`,
+         WHERE ${availablePosting()} AND id IN (${matchedIds.map(() => '?').join(', ')})`,
         matchedIds
       ) : [];
       const byId = new Map(matches.filter(({ title, company, category }) =>

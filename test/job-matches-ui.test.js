@@ -17,7 +17,8 @@ function element() {
 
 async function mount(request, open = true) {
   const { initJobMatches } = await import('../src/pages/assets/job-matches.mjs');
-  const keys = ['resume', 'source-label', 'toggle', 'disclosure', 'action', 'action-label', 'status', 'browse', 'results'];
+  const keys = ['resume', 'source-label', 'toggle', 'disclosure', 'action', 'action-label', 'status', 'browse', 'results',
+    'profile', 'profile-status', 'edit-profile'];
   const nodes = Object.fromEntries(keys.map((name) => [`#job-match-${name}`, element()]));
   const panel = { ...element(), querySelector: (selector) => nodes[selector] };
   const main = { classList: { add() {} } };
@@ -42,7 +43,7 @@ test('jobs panel loads the resume name without AI, waits for an explicit click a
   assert.deepEqual(calls[1], ['/job-matches', {}]);
   assert.equal(calls.length, 2);
   assert.match(ui.status.textContent, /Reviewing your default resume/);
-  finish({ resume, matches: [{
+  finish({ resume, usesProfile: true, matches: [{
     job: { id: 12, title: '<Developer>', company: 'Careers', location: 'Toronto', workplaceType: 'Hybrid' },
     alignment: 'strong', summary: 'API work aligns with the job’s backend focus.',
     strengths: ['Built APIs', 'Designed schemas', 'Automated tests'], consideration: 'The posting also asks for Go.',
@@ -56,6 +57,8 @@ test('jobs panel loads the resume name without AI, waits for an explicit click a
   assert.equal(card.children[4].children.length, 3);
   assert.match(card.children[5].children[1].textContent, /asks for Go/);
   assert.match(ui.status.textContent, /1 role to explore/);
+  assert.match(ui['profile-status'].textContent, /resume and professional profile/);
+  assert.equal(ui['edit-profile'].hidden, true);
 });
 
 test('jobs panel offers resume setup without starting a match when none exists', async () => {
@@ -130,7 +133,7 @@ test('job matching keeps recovery actions available for failure and empty result
   const ui = await mount(async (path) => {
     if (path === '/resumes/current') return { resume };
     if (fails) throw { code: 'ai_connection' };
-    return { resume, matches: [], outcome: 'no_matches' };
+    return { resume, usesProfile: false, matches: [], outcome: 'no_matches' };
   });
   await ui.action.click();
   assert.match(ui.status.textContent, /could not reach OpenAI/);
@@ -139,4 +142,6 @@ test('job matching keeps recovery actions available for failure and empty result
   await ui.action.click();
   assert.match(ui.status.textContent, /No strong matches/);
   assert.equal(ui.browse.hidden, false);
+  assert.match(ui['profile-status'].textContent, /Based on your resume/);
+  assert.equal(ui['edit-profile'].hidden, false);
 });

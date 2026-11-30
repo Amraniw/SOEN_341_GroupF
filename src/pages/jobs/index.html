@@ -57,9 +57,13 @@
                     </div>
                   </div>
                   <button id="job-match-action" class="button" type="button" aria-disabled="true"><span data-icon="search" aria-hidden="true"></span><span id="job-match-action-label">Find my matches</span></button>
-                  <p class="job-match-privacy">Matching sends extracted resume text to OpenAI.</p>
+                  <p class="job-match-privacy">Matching sends resume text and relevant professional profile details to OpenAI.</p>
                   <div class="job-match-feedback">
                     <p id="job-match-status" class="job-match-status" role="status" aria-atomic="true"></p>
+                    <div id="job-match-profile" class="job-match-profile" hidden>
+                      <span id="job-match-profile-status"></span>
+                      <a id="job-match-edit-profile" class="text-link" href="/profile/index.html">Update your profile</a>
+                    </div>
                     <a id="job-match-browse" class="text-link" href="#results-heading" hidden>Browse jobs <span data-icon="arrow" aria-hidden="true"></span></a>
                   </div>
                   <div class="job-match-deck">

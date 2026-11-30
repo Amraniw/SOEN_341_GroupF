@@ -18,7 +18,11 @@ test('analytics enforces identity, validates ranges and keeps accounts isolated'
     await db.run("INSERT INTO jobs (title, company, location, category, description) VALUES ('Role', 'Company', 'City', 'engineering', 'Description')");
     const job = await db.get('SELECT id FROM jobs LIMIT 1');
     await db.run("INSERT INTO applications (user_id, job_id, applied_at) VALUES (?, ?, '2020-01-01 12:00:00')", user.id, job.id);
+    await db.run("UPDATE application_status_history SET changed_at = '2020-01-01 12:00:00'");
     assert.equal((await agent.get('/api/applications/analytics?range=30').expect(200)).body.total, 0);
+    const applicationList = (await agent.get('/api/applications?includeHistory=1').expect(200)).body;
+    assert.equal(applicationList.total, 1);
+    assert.equal(applicationList.items[0].history[0].status, 'applied');
     const all = (await agent.get('/api/applications/analytics?range=all').expect(200)).body;
     assert.equal(all.total, 1);
     assert.equal(all.active, 1);
@@ -30,13 +34,15 @@ test('analytics enforces identity, validates ranges and keeps accounts isolated'
     await db.run("UPDATE applications SET status = 'rejected' WHERE user_id = ?", user.id);
     const updated = (await agent.get('/api/applications/analytics?range=all').expect(200)).body;
     assert.equal(updated.active, 0);
-    assert.equal(updated.history.length, 1);
     assert.equal(updated.history[0].status, 'rejected');
     await db.run("UPDATE applications SET status = 'interview' WHERE user_id = ?", user.id);
     const latest = (await agent.get('/api/applications/analytics?range=all').expect(200)).body;
     assert.equal(latest.history.length, 1);
     assert.equal(latest.history[0].status, 'interview');
     assert.deepEqual(latest.items[0].history.map((event) => event.status), ['applied', 'rejected', 'interview']);
+    const recent = (await agent.get('/api/applications/analytics?range=30').expect(200)).body;
+    assert.deepEqual(recent.items, []);
+    assert.deepEqual(recent.history.map(({ status }) => status), ['interview']);
     await db.run("UPDATE jobs SET demo_key = 'preview-demo', description = ? WHERE id = ?", 'Stored description '.repeat(30), job.id);
     const demo = (await agent.get('/api/applications/analytics?range=all').expect(200)).body.items[0];
     assert.equal(demo.job.isDemo, true);

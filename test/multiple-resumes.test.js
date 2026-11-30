@@ -133,6 +133,31 @@ describe('Multiple resume management (US-04 enhancement, issue #104)', () => {
     ]);
   });
 
+  test('saved PDF viewing serves the selected file privately and rejects foreign or missing copies', async () => {
+    const owner = await register();
+    const other = await register('second@example.test');
+    const first = await uploadResume(owner, 'First.pdf');
+    await uploadResume(owner, 'Default.pdf');
+    const endpoint = `/api/resumes/${first.id}/pdf`;
+    const viewed = await owner.get(endpoint)
+      .buffer(true).parse((response, callback) => {
+        const chunks = [];
+        response.on('data', (chunk) => chunks.push(chunk));
+        response.on('end', () => callback(null, Buffer.concat(chunks)));
+      })
+      .expect('Content-Type', /application\/pdf/)
+      .expect('Content-Disposition', /^inline;/)
+      .expect('Cache-Control', 'private, no-store')
+      .expect('X-Content-Type-Options', 'nosniff').expect(200);
+    assert.deepEqual(viewed.body, pdf('First.pdf'));
+    await request(app).get(endpoint).expect(401);
+    assert.deepEqual((await other.get(endpoint).expect(404)).body, NOT_FOUND);
+    await owner.get('/api/resumes/invalid/pdf').expect(404);
+    const row = await database.get('SELECT stored_name FROM resumes WHERE id = ?', first.id);
+    await fs.unlink(path.join(uploadDirectory, row.stored_name));
+    assert.deepEqual((await owner.get(endpoint).expect(404)).body, NOT_FOUND);
+  });
+
   test('a new upload becomes the default, and an older resume can be chosen again', async () => {
     const agent = await register();
     const first = await uploadResume(agent, 'First.pdf');

@@ -3,6 +3,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { createAuthenticateUser } = require('../middleware/authenticateUser');
 const { requireSameOrigin } = require('../middleware/requireSameOrigin');
+const { availablePosting } = require('../domain/jobs');
 const {
   APPLICATION_STATUSES,
   OFFER_RESPONSES,
@@ -48,6 +49,28 @@ const APPLICATION_SELECT = `
   FROM applications a
   JOIN jobs j ON j.id = a.job_id
   JOIN job_categories c ON c.id = j.category`;
+const AVAILABLE_JOB = `SELECT id FROM jobs WHERE id = ? AND ${availablePosting()}`;
+const UNAVAILABLE_JOB = { error: 'This job posting is no longer available.' };
+
+function statusEvent({ status, changed_at }) {
+  return { status, statusLabel: applicationStatusName(status), changedAt: changed_at };
+}
+
+async function withTimelines(database, rows, userId, cutoff = '0000-01-01') {
+  if (!rows.length) return [];
+  const events = await database.all(
+    `SELECT h.application_id, h.status, h.changed_at
+     FROM application_status_history h JOIN applications a ON a.id = h.application_id
+     WHERE a.user_id = ? AND date(a.applied_at) >= ?
+     ORDER BY datetime(h.changed_at), h.id`, userId, cutoff
+  );
+  const histories = new Map();
+  for (const event of events) {
+    if (!histories.has(event.application_id)) histories.set(event.application_id, []);
+    histories.get(event.application_id).push(statusEvent(event));
+  }
+  return rows.map((row) => ({ ...publicApplication(row), history: histories.get(row.id) || [] }));
+}
 
 function createApplicationRouter(database) {
   const router = express.Router();
@@ -93,7 +116,7 @@ function createApplicationRouter(database) {
         request.authenticatedUser.id
       );
       return response.json({
-        items: rows.map(publicApplication),
+        items: request.query.includeHistory === '1' ? await withTimelines(database, rows, request.authenticatedUser.id) : rows.map(publicApplication),
         total: rows.length,
         statuses: APPLICATION_STATUSES,
       });
@@ -146,11 +169,7 @@ function createApplicationRouter(database) {
         application: {
           ...publicApplication(row),
           previousSubmissions: (await database.all('SELECT id, snapshot, history FROM application_cycles WHERE application_id = ? AND user_id = ? ORDER BY id', applicationId, request.authenticatedUser.id)).map((cycle) => ({ cycleId: cycle.id, ...publicApplication(JSON.parse(cycle.snapshot)), history: JSON.parse(cycle.history).map((event) => ({ status: event.status, statusLabel: applicationStatusName(event.status), changedAt: event.changed_at })) })),
-          history: history.map(({ status, changed_at }) => ({
-            status,
-            statusLabel: applicationStatusName(status),
-            changedAt: changed_at,
-          })),
+          history: history.map(statusEvent),
         },
       });
     } catch (error) {
@@ -266,19 +285,16 @@ function createApplicationRouter(database) {
         });
       }
 
-      const job = await database.get(
-        "SELECT id FROM jobs WHERE id = ? AND status = 'open' AND (closing_date IS NULL OR closing_date >= ?)",
-        jobId, require('../domain/jobAlerts').localDate()
-      );
+      const job = await database.get(AVAILABLE_JOB, jobId);
       if (!job) {
-        return response.status(404).json({ error: 'This job posting is no longer available.' });
+        return response.status(404).json(UNAVAILABLE_JOB);
       }
 
       let result;
       const resume = await database.get(`SELECT r.* FROM resumes r LEFT JOIN default_resumes d ON d.resume_id = r.id AND d.user_id = r.user_id WHERE r.user_id = ? ORDER BY (d.resume_id IS NOT NULL) DESC, r.uploaded_at DESC, r.id DESC LIMIT 1`, request.authenticatedUser.id);
       const resumeContent = resume ? await fs.readFile(path.resolve(__dirname, '../..', resume.file_path)) : null;
       const outcome = await database.transaction(async () => {
-      const available = await database.get("SELECT id FROM jobs WHERE id = ? AND status = 'open' AND (closing_date IS NULL OR closing_date >= ?)", jobId, require('../domain/jobAlerts').localDate());
+      const available = await database.get(AVAILABLE_JOB, jobId);
       if (!available) throw Object.assign(new Error('This job posting is no longer available.'), { submissionUnavailable: true });
       // Someone who left a job they accepted may apply to it again. The same
       // application starts over, so its history stays in one place.
@@ -290,9 +306,10 @@ function createApplicationRouter(database) {
           `UPDATE applications
            SET status = 'applied', applied_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP,
                offer_response = NULL, offer_responded_at = NULL, quit_at = NULL
-           WHERE id = ? AND user_id = ? AND quit_at IS NOT NULL`,
+           WHERE id = ? AND user_id = ? AND quit_at IS NOT NULL AND EXISTS (${AVAILABLE_JOB})`,
           existing.id,
-          request.authenticatedUser.id
+          request.authenticatedUser.id,
+          jobId
         );
         if (restart.changes === 0) {
           throw Object.assign(new Error('You have already applied for this job.'), { submissionConflict: true });
@@ -325,8 +342,7 @@ function createApplicationRouter(database) {
 
       try {
         result = await database.run(
-          `INSERT INTO applications (user_id, job_id)
-           VALUES (?, ?)`,
+          `INSERT INTO applications (user_id, job_id) SELECT ?, id FROM jobs WHERE id = ? AND ${availablePosting()}`,
           request.authenticatedUser.id,
           jobId
         );
@@ -337,6 +353,7 @@ function createApplicationRouter(database) {
         throw error;
       }
 
+      if (!result.changes) return response.status(404).json(UNAVAILABLE_JOB);
       if (resumeContent) await database.run('INSERT INTO application_resumes (application_id, original_name, content) VALUES (?, ?, ?)', result.lastID, resume.original_name, resumeContent);
       const application = await database.get(
         `${APPLICATION_SELECT} WHERE a.id = ? AND a.user_id = ?`,

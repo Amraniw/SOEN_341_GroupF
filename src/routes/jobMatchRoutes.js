@@ -1,15 +1,15 @@
 const path = require('node:path');
 const express = require('express');
 const { findDefaultResume } = require('../database/resumes');
-const { localDate } = require('../domain/jobAlerts');
+const { availablePosting } = require('../domain/jobs');
 const { createAuthenticateUser } = require('../middleware/authenticateUser');
 const { requireSameOrigin } = require('../middleware/requireSameOrigin');
 const { DEFAULT_UPLOAD_DIRECTORY } = require('../middleware/resumeUpload');
 const { createJobMatcher, shortlistJobs, presentMatch } = require('../services/jobMatching');
+const { readMatchingProfile } = require('../services/matchingProfile');
 const { NON_RESUME_MESSAGE, ResumeAnalysisError } = require('../services/resumeAnalysis');
 const { extractResumeText } = require('../services/resumeText');
 
-const AVAILABLE = "status = 'open' AND (closing_date IS NULL OR closing_date >= ?)";
 const JOB_COLUMNS = 'id, title, company, location, workplace_type AS workplaceType, demo_key, description, details_json AS details';
 const MISSING_RESUME = 'Your default resume file is missing. Upload another PDF or choose a different default under Manage resumes.';
 
@@ -49,18 +49,22 @@ function createJobMatchRouter(database, { uploadDirectory = DEFAULT_UPLOAD_DIREC
         return response.status(422).json({ error: 'We could not read enough text in your default PDF. Try a resume with searchable text.' });
       }
 
-      const jobs = await database.all(`SELECT ${JOB_COLUMNS} FROM jobs WHERE ${AVAILABLE} ORDER BY created_at DESC, id DESC`, localDate());
-      const postings = shortlistJobs(jobs, text);
+      const [jobs, profileText] = await Promise.all([
+        database.all(`SELECT ${JOB_COLUMNS} FROM jobs WHERE ${availablePosting()} ORDER BY created_at DESC, id DESC`),
+        readMatchingProfile(database, userId),
+      ]);
+      const postings = shortlistJobs(jobs, text, profileText);
       const source = { id: resume.id, originalName: resume.original_name };
-      if (!postings.length) return response.json({ resume: source, matches: [], outcome: 'no_open_jobs' });
+      const usesProfile = Boolean(profileText);
+      if (!postings.length) return response.json({ resume: source, usesProfile, matches: [], outcome: 'no_open_jobs' });
 
-      const result = await recommendJobs(text, postings);
+      const result = await recommendJobs(text, postings, profileText);
       let matches = [];
       if (result.matches.length) {
         const ids = result.matches.map(({ jobId }) => jobId);
         const current = await database.all(
-          `SELECT ${JOB_COLUMNS} FROM jobs WHERE ${AVAILABLE} AND id IN (${ids.map(() => '?').join(', ')})`,
-          localDate(), ...ids
+          `SELECT ${JOB_COLUMNS} FROM jobs WHERE ${availablePosting()} AND id IN (${ids.map(() => '?').join(', ')})`,
+          ids
         );
         const byId = new Map(current.map((job) => [String(job.id), job]));
         matches = result.matches.flatMap((match) => {
@@ -73,13 +77,18 @@ function createJobMatchRouter(database, { uploadDirectory = DEFAULT_UPLOAD_DIREC
         });
       }
 
-      const currentDefault = await findDefaultResume(database, userId);
+      const [currentDefault, currentProfile] = await Promise.all([
+        findDefaultResume(database, userId), readMatchingProfile(database, userId),
+      ]);
       if (currentDefault?.id !== resume.id) {
         return response.status(409).json({ code: 'resume_changed', error: 'Your default resume changed. Try matching again with the current default.' });
       }
+      if (currentProfile !== profileText) {
+        return response.status(409).json({ error: 'Your professional profile changed while matching. Try again to use the updated profile.' });
+      }
       if (!result.isResume) return response.status(422).json({ error: NON_RESUME_MESSAGE });
       const outcome = matches.length ? 'matched' : result.matches.length ? 'stale_matches' : 'no_matches';
-      return response.json({ resume: source, matches, outcome });
+      return response.json({ resume: source, usesProfile, matches, outcome });
     } catch (error) {
       if (error instanceof ResumeAnalysisError) {
         return response.status(error.status).json({ error: error.message, code: error.code });

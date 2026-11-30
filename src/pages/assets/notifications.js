@@ -255,8 +255,8 @@ export function initNotifications(header, { userId = null, idleWarning = false }
         // The warning is also saved as a notification so it shows up in the bell.
         // The text lives on the server; this copy is only used if saving fails.
         let content = {
-          title: '67',
-          message: 'SIX SEVEN HAHAHAHAHAHAHAHAHA',
+          title: 'Still there?',
+          message: 'You’ve been inactive for a little while.',
         };
         try {
           const data = await request('/notifications/idle-warning', {}, 'POST');

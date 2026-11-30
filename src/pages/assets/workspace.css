@@ -86,26 +86,6 @@
   border-radius: 50%;
   margin-left: auto;
 }
-.nav-label-later {
-  margin-top: 40px;
-}
-.upcoming-nav {
-  display: grid;
-  gap: 20px;
-  padding: 0 14px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.upcoming-nav > span {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.upcoming-nav small {
-  font-size: 10px;
-  color: var(--muted);
-  line-height: 1.7;
-}
 .sidebar-note {
   border-top: 1px solid var(--border);
   margin-inline: 12px;

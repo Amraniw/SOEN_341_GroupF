@@ -31,24 +31,48 @@ test('seeker timeline shows submission and current state without superseded deci
   assert.ok(!html.includes('offered'));
   assert.ok(!html.includes('interview'));
 });
-test('daily calendar includes empty days and counts multiple submissions on a UTC day', async () => {
+test('daily calendar shows the full calendar year and counts submissions by UTC date', async () => {
   const { activityDays } = await import('../src/pages/assets/application-visuals.mjs');
-  const days = activityDays([{ appliedAt: '2026-11-15 12:00:00' }, { appliedAt: '2026-11-15 18:00:00' }], '30', new Date('2026-11-16T12:00:00Z'));
+  const items = [{ appliedAt: '2026-11-15 12:00:00' }, { appliedAt: '2026-11-15 18:00:00' }, { appliedAt: '2026-02-15 18:00:00' }];
+  const days = activityDays(items, new Date('2026-11-16T12:00:00Z'));
   assert.equal(days.find((day) => day.date === '2026-11-15').count, 2);
   assert.equal(days.find((day) => day.date === '2026-11-16').count, 0);
-  assert.equal(days.reduce((sum, day) => sum + day.count, 0), 2);
+  assert.equal(days.reduce((sum, day) => sum + day.count, 0), 3);
   assert.equal(days.at(-1).date, '2026-12-31');
+  assert.equal(days.at(-1).future, true);
   assert.equal(days.filter((day) => day.inYear).length, 365);
-  const leap = activityDays([], 'all', new Date('2028-06-01T12:00:00Z'));
+  assert.equal(days.find((day) => day.inYear).date, '2026-01-01');
+  const leap = activityDays([], new Date('2028-06-01T12:00:00Z'));
   assert.equal(leap.filter((day) => day.inYear).length, 366);
-  const { renderActivity } = await import('../src/pages/assets/application-visuals.mjs');
-  const html = renderActivity([], 'all', (v) => v, new Date('2026-11-16T12:00:00Z'));
-  assert.equal((html.match(/type="button"/g) || []).length, 365);
-  for (const month of ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']) assert.ok(html.includes(month));
-  assert.ok(html.includes('calendar-year">2026'));
-  const populated = renderActivity([{ appliedAt: '2026-11-15 12:00:00' }, { appliedAt: '2026-11-15 18:00:00' }], 'all', (v) => v, new Date('2026-11-16T12:00:00Z'));
+  assert.ok(leap.some((day) => day.inYear && day.date === '2028-02-29'));
+  const { renderActivity, renderAnalyticsDetails } = await import('../src/pages/assets/application-visuals.mjs');
+  const populated = renderActivity(items, String, new Date('2026-11-16T12:00:00Z'));
+  assert.equal((populated.match(/type="button"/g) || []).length, 365);
+  assert.match(populated, /3 applications in 2026/);
+  assert.ok(populated.includes('Feb 15, 2026\n1 application'));
   assert.ok(populated.includes('Nov 15, 2026\n2 applications'));
   assert.ok(populated.includes('Nov 16, 2026\nNo applications'));
+  const allTime = renderAnalyticsDetails({ statuses: [{ name: 'Applied', count: 1 }],
+    activity: [{ month: '2020-01', count: 1 }], history: [{ statusLabel: 'Interview', title: 'Designer', company: 'Studio', changedAt: 'Today' }],
+  }, String, String);
+  assert.match(allTime, /Current status breakdown.*Applied.*Applications over time.*Jan 2020.*Recent activity.*Interview.*Designer/);
+});
+
+test('an application with missing legacy events still shows its submission and known status', async () => {
+  const { historyForApplication, renderHistory } = await import('../src/pages/assets/application-visuals.mjs');
+  const appliedAt = '2026-11-21';
+  const applied = { status: 'applied', statusLabel: 'Applied', appliedAt };
+  const appliedTimeline = renderHistory(historyForApplication(applied), String, String);
+  assert.match(appliedTimeline, /Applied.*Current.*<time>2026-11-21<\/time>/);
+  assert.equal((appliedTimeline.match(/event-future/g) || []).length, 3);
+
+  const interviewing = { ...applied, status: 'interview', statusLabel: 'Interview', history: [] };
+  const interviewingTimeline = renderHistory(historyForApplication(interviewing), String, String);
+  assert.match(interviewingTimeline, /Applied.*Interview.*Current/);
+  assert.doesNotMatch(interviewingTimeline, /Under Review/);
+  assert.equal((interviewingTimeline.match(/<time>/g) || []).length, 1);
+  const recorded = [{ status: 'interview', statusLabel: 'Interview', changedAt: '2026-11-25' }];
+  assert.equal(historyForApplication({ ...interviewing, history: recorded }), recorded);
 });
 
 test('horizontal history distinguishes upcoming stages, skipped stages and terminal outcomes', async () => {

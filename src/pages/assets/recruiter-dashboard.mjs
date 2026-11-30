@@ -12,7 +12,7 @@ function localDay(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export function createRecruiterDashboard({ document, request, formatDate, onUnauthorized = () => {}, now = () => new Date() }) {
+export function createRecruiterDashboard({ document, request, formatDate, setupPostingDraft, onUnauthorized = () => {}, now = () => new Date() }) {
   const byId = (id) => document.getElementById(id);
   const form = byId('posting-form');
   const fieldset = byId('editor-fields');
@@ -158,6 +158,7 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
     optionalBody.append(group);
   }
   fieldset.append(optional);
+  const resetPostingDraft = setupPostingDraft?.(controls);
 
   function populate(job) {
     const draft = postingDraft(job);
@@ -171,13 +172,14 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
       draft[key].forEach((value) => addEntry(key, value, false));
     }
     optional.open = Boolean(job?.details);
+    resetPostingDraft?.();
     editor.hidden = false;
     byId('form-notice').hidden = true;
     byId('editor-heading').textContent = job ? 'Edit posting' : 'Create posting';
     byId('save-posting').textContent = job ? 'Save changes' : 'Create posting';
     byId('editor-help').textContent = `Fields marked * are required. ${!job ? 'Your posting becomes available to job seekers when created.'
       : job.status === 'closed' ? 'This posting is closed, so your changes stay hidden from job seekers until you reopen it.'
-        : 'Saved changes appear in job search right away.'}`;
+        : 'Job seekers can see the posting while its closing date is current.'}`;
     controls.title.focus();
   }
   function newPosting() {
@@ -187,6 +189,7 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
   }
   function cancelEdit() {
     if (busy) return;
+    resetPostingDraft?.();
     editor.hidden = true;
     original = null;
     byId('new-posting').focus();
@@ -247,7 +250,7 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
       const name = element('div');
       name.append(element('h3', job.title), element('p', `${job.company} · ${job.location}`));
       identity.append(mark, name);
-      top.append(identity, element('span', closed ? 'Closed' : 'Open', `recruiter-status${closed ? ' recruiter-status-closed' : ''}`));
+      top.append(identity, element('span', closed ? 'Closed' : deadlinePassed ? 'Expired' : 'Open', `recruiter-status${closed || deadlinePassed ? ' recruiter-status-closed' : ''}`));
       const facts = element('div', undefined, 'recruiter-facts');
       const closing = job.closingDate
         ? [element('span', `${deadlinePassed ? 'Closing date passed:' : 'Closes'} ${closingDateLabel(job.closingDate)}`, deadlinePassed && !closed ? 'recruiter-warning' : undefined)]
@@ -275,7 +278,7 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
         button.setAttribute('data-management', '');
         button.disabled = busy;
       }
-      if (job.status === 'open') {
+      if (!closed && !deadlinePassed) {
         const view = element('a', 'View public posting', 'text-link');
         view.href = `/jobs/${job.id}`;
         actions.append(view);
@@ -285,9 +288,9 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
       // closing (reversible) and deleting (permanent) are not confused.
       const notes = [];
       if (closed) notes.push('Hidden from job search and closed to new applications. Existing applications are kept.');
-      else if (deadlinePassed) notes.push('The closing date has passed. This posting is hidden from search and no longer accepts applications. Extend its closing date to make it available again.');
+      else if (deadlinePassed) notes.push('The closing date has passed. This posting is hidden from search and no longer accepts applications. Update or remove the date to make the posting available again. Existing applications are kept.');
       if (job.applicationCount > 0) {
-        notes.push(closed ? 'This posting has applications, so it can’t be deleted.'
+        notes.push(closed || deadlinePassed ? 'This posting has applications, so it can’t be deleted.'
           : 'This posting has applications, so it can’t be deleted. Close it instead to stop new applications; its applications are kept.');
       }
       if (notes.length) card.append(element('p', notes.join(' '), 'recruiter-card-note'));
@@ -359,8 +362,11 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
     byId('save-posting').textContent = 'Saving…';
     const editing = original;
     try {
-      await request(editing ? `/recruiter/jobs/${editing.id}` : '/recruiter/jobs', payload, editing ? 'PATCH' : 'POST');
-      notice(byId('mutation-notice'), editing ? 'Posting updated successfully.' : 'Posting created successfully. Job seekers can now find it in job search.');
+      const result = await request(editing ? `/recruiter/jobs/${editing.id}` : '/recruiter/jobs', payload, editing ? 'PATCH' : 'POST');
+      const closing = result?.job?.closingDate;
+      const visibility = closing && closing < localDay(now()) ? ' Its closing date has already passed.'
+        : editing ? '' : ' Job seekers can now find it in job search.';
+      notice(byId('mutation-notice'), (editing ? 'Posting updated successfully.' : 'Posting created successfully.') + visibility);
       editor.hidden = true;
       original = null;
       await load();
@@ -381,10 +387,13 @@ export function createRecruiterDashboard({ document, request, formatDate, onUnau
     setBusy(true);
     try {
       const status = job.status === 'open' ? 'closed' : 'open';
-      await request(`/recruiter/jobs/${job.id}/status`, { status }, 'PATCH');
+      const result = await request(`/recruiter/jobs/${job.id}/status`, { status }, 'PATCH');
+      const closing = result?.job ? result.job.closingDate : job.closingDate;
       notice(byId('mutation-notice'), status === 'closed'
         ? `“${job.title}” is closed. It is hidden from job search and its existing applications are kept.`
-        : `“${job.title}” is open again and visible in job search.`);
+        : closing && closing < localDay(now())
+          ? `“${job.title}” was reopened. Update its closing date to make it available in job search.`
+          : `“${job.title}” is open again and visible in job search.`);
       await load();
       setBusy(false);
       // The list was redrawn: keep keyboard focus on the posting that changed.

@@ -1,5 +1,5 @@
 const express = require('express');
-const { JOB_CATEGORIES } = require('../domain/jobs');
+const { JOB_CATEGORIES, availablePosting } = require('../domain/jobs');
 
 const FILTER_LIMITS = { q: 120, location: 100, category: 80 };
 
@@ -59,8 +59,8 @@ function createJobRouter(database) {
     const { filters, error } = readFilters(request.query);
     if (error) return response.status(400).json({ error });
 
-    const conditions = ["j.status = 'open'", '(j.closing_date IS NULL OR j.closing_date >= ?)'];
-    const values = [require('../domain/jobAlerts').localDate()];
+    const conditions = [availablePosting('j')];
+    const values = [];
     if (filters.q) {
       if (/^[a-z0-9]{1,2}$/i.test(filters.q)) {
         // Short terms such as AI must not match incidental letters in "failure"
@@ -113,8 +113,8 @@ function createJobRouter(database) {
               j.workplace_type AS workplaceType, j.experience_level AS experienceLevel, j.details_json,
               j.closing_date AS closingDate
        FROM jobs j JOIN job_categories c ON c.id = j.category
-       WHERE j.id = ? AND j.status = 'open' AND (j.closing_date IS NULL OR j.closing_date >= ?)`,
-      Number(jobId), require('../domain/jobAlerts').localDate()
+       WHERE j.id = ? AND ${availablePosting('j')}`,
+      Number(jobId)
     );
     if (!row) {
       return response.status(404).json({ error: 'This job posting could not be found.' });

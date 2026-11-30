@@ -7,4 +7,10 @@ const JOB_CATEGORIES = Object.freeze([
   { id: 'business-operations', name: 'Business & Operations' },
 ]);
 
-module.exports = { JOB_CATEGORIES };
+// Closing dates are inclusive calendar dates in the server's local timezone.
+function availablePosting(alias = '') {
+  const prefix = alias ? `${alias}.` : '';
+  return `${prefix}status = 'open' AND (${prefix}closing_date IS NULL OR ${prefix}closing_date >= date('now', 'localtime'))`;
+}
+
+module.exports = { JOB_CATEGORIES, availablePosting };

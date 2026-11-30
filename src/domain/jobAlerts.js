@@ -3,6 +3,7 @@
 //    headline or location.
 //  - deadline_reminder: a matching job they have not applied to closes soon.
 // Both use notifications.dedupe_key so each person gets each alert only once.
+const { availablePosting } = require('./jobs');
 
 // Words that describe the person rather than the kind of job they want.
 const HEADLINE_STOPWORDS = new Set([
@@ -146,7 +147,7 @@ async function jobSeekerProfiles(database) {
 // open job. Returns how many notifications were created.
 async function notifyMatchingJobSeekers(database, jobId) {
   const job = await database.get(
-    "SELECT id, title, company, location FROM jobs WHERE id = ? AND status = 'open'",
+    `SELECT id, title, company, location FROM jobs WHERE id = ? AND ${availablePosting()}`,
     jobId
   );
   if (!job) return 0;

@@ -147,6 +147,14 @@
 .job-match-privacy {
   margin: 7px 0 0;
 }
+.job-match-profile {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.job-match-profile .text-link {
+  margin-left: 0;
+}
 .job-matches[data-state='setup'] :is(#job-match-action, .job-match-privacy) {
   display: none;
 }

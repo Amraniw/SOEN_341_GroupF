@@ -51,6 +51,34 @@
 .recruiter-field textarea, .recruiter-list-editor textarea { resize: vertical; }
 .recruiter-field [aria-invalid='true'] { border-color: var(--error); }
 .recruiter-field-wide, .recruiter-details { grid-column: 1 / -1; }
+.posting-draft-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; }
+.posting-draft-field { display: grid; gap: 7px; min-width: 0; }
+.posting-draft {
+  min-width: 0; padding: 16px; border: 1px solid var(--border); border-top: 2px solid var(--brand);
+  border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm);
+}
+.posting-draft-heading { display: flex; align-items: center; gap: 9px; }
+.posting-draft h3, .posting-draft h4, .posting-draft p { margin: 0; }
+.posting-draft h3 { font-size: 16px; }
+.posting-draft h4 { font-size: 14px; }
+.posting-draft-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--brand-soft); color: var(--brand); }
+.posting-draft-icon .icon { width: 16px; height: 16px; }
+.posting-draft p, .posting-draft li { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.posting-draft-heading + p, .posting-draft button, .posting-draft p.posting-draft-privacy, .posting-draft-status:not(:empty) { margin-top: 8px; }
+.posting-draft [data-generate] { width: 100%; }
+.posting-draft .posting-draft-privacy { font-size: 12px; }
+.posting-draft-results { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+.posting-draft-results label { display: block; margin-bottom: 5px; }
+.posting-draft-checklist { margin-top: 14px; }
+.posting-draft-checklist ul { margin: 5px 0 0; padding-inline-start: 20px; }
+.posting-draft-checklist li + li { margin-top: 4px; }
+@media (max-width: 900px) {
+  .posting-draft-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .posting-draft-results:not([hidden]) { animation: posting-draft-enter var(--motion-base) var(--ease-out); }
+  @keyframes posting-draft-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+}
 .recruiter-details { padding-top: 16px; border-top: 1px solid var(--border); }
 .recruiter-details summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
 .recruiter-details > p { margin: 8px 0 20px; color: var(--muted); }
