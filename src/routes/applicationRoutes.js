@@ -272,6 +272,7 @@ function createApplicationRouter(database) {
       let result;
       const resume = await database.get(`SELECT r.* FROM resumes r LEFT JOIN default_resumes d ON d.resume_id = r.id AND d.user_id = r.user_id WHERE r.user_id = ? ORDER BY (d.resume_id IS NOT NULL) DESC, r.uploaded_at DESC, r.id DESC LIMIT 1`, request.authenticatedUser.id);
       const resumeContent = resume ? await fs.readFile(path.resolve(__dirname, '../..', resume.file_path)) : null;
+      return await database.transaction(async () => {
       // Someone who left a job they accepted may apply to it again. The same
       // application starts over, so its history stays in one place.
       if (existing) {
@@ -339,6 +340,7 @@ function createApplicationRouter(database) {
       return response.status(201).json({
         message: 'Application submitted successfully.',
         application: publicApplication(application),
+      });
       });
     } catch (error) {
       return next(error);

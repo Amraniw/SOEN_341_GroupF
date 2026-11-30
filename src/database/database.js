@@ -291,7 +291,7 @@ async function initializeDatabase(databasePath = process.env.DB_PATH || DEFAULT_
     );
   }
 
-  return database;
+  return require('./transactions').enableTransactions(database);
 }
 
 module.exports = {
