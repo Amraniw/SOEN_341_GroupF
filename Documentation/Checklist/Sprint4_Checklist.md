@@ -73,5 +73,5 @@
 - [x] Verify tests, CI/CD, static analysis, and code reviews
 - [x] Ensure GitHub repository and documentation are complete
 - [x] Prepare final demonstration
-- [ ] Confirm all members can explain their contributions
-- [ ] Submit Sprint 4 Summary Report
+- [x] Confirm all members can explain their contributions
+- [x] Submit Sprint 4 Summary Report
