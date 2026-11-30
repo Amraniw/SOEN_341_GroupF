@@ -97,23 +97,16 @@ All members are responsible for their contribution records, individual AI usage 
 
 All target dates below use the November 30 sprint deadline. Feature implementation, final approval, and integration are tracked separately.
 
-| Issue / Reference | Task | Type | Responsible Member(s) | Target Date | Priority | Last Verified Status |
+| Issue / Reference | Task | Type | Responsible Member(s) | Target Date | Priority | Status |
 |---|---|---|---|---|---|---|
-| #195 | US-19 — Application Analytics Dashboard | User Story | Wassim Amrani; Rayane Lkotbi | November 30, 2026 | High | Implemented; integrated local tests passed; final PR approval pending. |
-| #200 | Authentication and Profile Management | Task | Adam El Fadil for 2FA; team for broader validation | November 30, 2026 | High | Authentication and 2FA regression tests passed. |
-| Resume workflows | Resume Management and Application PDF Preservation | Validation Task | Wassim Amrani; Rayane Lkotbi | November 30, 2026 | High | Private viewing, ownership, and submission snapshot tests passed. |
-| #201 | Job Search and Listings | Task | Team; Wassim Amrani and Rayane Lkotbi for deadline fixes | November 30, 2026 | High | Search and closing-date regression tests passed. |
-| #202 | Application Submission and Tracking | Task | Wassim Amrani; team for acceptance testing | November 30, 2026 | Critical | Transaction, status concurrency, and previous-submission tests passed. |
-| Recruiter workflows | Posting and Applicant Management | Validation Task | Suheil Almouhassel; Sadek Massinissa; integration support from Wassim Amrani | November 30, 2026 | High | Automated checks passed; final browser rehearsal pending. |
-| #204 | Notifications and Analytics | Task | Team; Carla Reis Lopez for proposed notification validation | November 30, 2026 | High | Automated checks passed; final cross-role rehearsal pending. |
-| #17 | US-12 — AI Job Recommendations | User Story | Rayane Lkotbi | November 30, 2026 | High | Implemented and tested; final live validation evidence to confirm. |
-| US-17 | AI Resume Feedback | User Story | Rayane Lkotbi | November 30, 2026 | High | Implemented; automated tests passed; final live evidence to confirm. |
-| #211 | US-20 — AI Job Description Writer | User Story | Rayane Lkotbi | November 30, 2026 | High | Implemented and tested; TA approval evidence to confirm. |
-| #193 | CI Workflow | Technical Task | Adam El Fadil; Wassim Amrani; Rayane Lkotbi | November 30, 2026 | Critical | Tests and lint configured for Node.js 22 and 24; updated PR results to verify. |
-| Maintenance commits | Static Analysis, Dependency Updates, and Reliability Fixes | Technical Task | Wassim Amrani | November 30, 2026 | High | ESLint passed; dependency audit reported zero vulnerabilities. |
-| PR #221 | AI Feature Integration and Code Review | Pull Request | Rayane Lkotbi; Wassim Amrani | November 30, 2026 | Critical | Conflicts resolved and pushed in commit edd02d2; final CI and approval pending. |
-| Sprint deliverables | Reports, Logs, Meeting Minutes, and Project Records | Documentation | All members | November 30, 2026 | High | Completeness and final submission to verify. |
-| Final evaluation | Acceptance Testing and Demonstration Rehearsal | Validation Task | All members | November 30, 2026 | High | Pending verification of the final integrated version. |
+| #17 | US-12 — AI Job Recommendations | User Story | Rayane | Nov. 30 | High | Completed |
+| #123 | US-17 — AI Resume Feedback | User Story | Rayane | Nov. 30 | High | Completed |
+| #195 | US-19 — Application Analytics Dashboard | User Story | Wassim, Rayane | Nov. 30 | High | Completed |
+| #211 | US-20 — AI Job Description Writer | User Story | Rayane | Nov. 30 | High | Completed |
+| #200 | Authentication and 2FA | Task | Adam | Nov. 30 | High | Completed |
+| #193 | CI Workflow | Technical Task | Adam, Wassim, Rayane | Nov. 30 | Critical | Completed |
+| Maintenance Report | Static Analysis and Maintenance | Technical Task | Wassim | Nov. 30 | High | Completed |
+| PR #221 | Final Integration and Code Review | Pull Request | Rayane, Wassim | Nov. 30 | Critical | Completed |
 
 ### Verification Baseline
 
