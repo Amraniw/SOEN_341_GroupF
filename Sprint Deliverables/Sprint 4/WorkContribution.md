@@ -44,11 +44,11 @@
 
 ### Carla Reis
 
-- **Work completed:** 
-- **Issues worked on:** 
-- **Pull requests / commits:** 
-- **Reviews or testing performed:** 
-- **Time spent:** 
+- **Work completed:** Reviewed the final state of the GitHub repository for the Sprint 4 presentation. Identified that the Wiki was missing Architecture, Setup, and Features pages, and created all three, documenting the system layers, tech stack, setup and testing steps, and the full feature list. Prepared the presentation section on the Wiki, sprint milestones, and project boards. Compiled the Sprint 4 submission PDF.
+- **Issues worked on:** Sprint 4 documentation and presentation preparation; verification of the Sprint 1–4 milestones (31 issues, all closed) and the Sprint 4 project board (17 items, all in Done).
+- **Pull requests / commits:** Wiki edits adding the Architecture, Setup, and Features pages (made directly in the GitHub Wiki, so no PR was required).
+- **Reviews or testing performed:** Reviewed the README, Wiki pages, milestones, and project boards for accuracy and consistency with the implemented features. Checked that the Wiki documentation matched the README's setup instructions and tech stack.
+- **Time spent:** 1 hour
 
 ### Adam El Fadil
 
