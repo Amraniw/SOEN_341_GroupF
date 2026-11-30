@@ -2,6 +2,9 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const { EMPLOYMENT_STATUSES } = require('../domain/employment');
 const { shouldSendWelcome, welcomeNotification } = require('../domain/notifications');
+const { verifyToken, createAttemptLimiter } = require('../services/totp');
+
+const PENDING_TWO_FACTOR_MS = 5 * 60 * 1000;
 
 const BCRYPT_SALT_ROUNDS = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -43,6 +46,31 @@ function toPublicUser(user) {
 
 function createAuthRouter(database) {
   const router = express.Router();
+  const twoFactorLimiter = createAttemptLimiter();
+
+  // Starts the signed-in session and sends the welcome notification. Used by
+  // password-only login and by the second step of two-factor login.
+  async function completeLogin(request, response, user) {
+    request.session = { userId: user.id };
+
+    // The welcome is a convenience: a failure here must never block sign-in.
+    if (shouldSendWelcome(user)) {
+      const welcome = welcomeNotification(user);
+      try {
+        await database.run(
+          'INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)',
+          user.id, welcome.type, welcome.title, welcome.message, welcome.link
+        );
+      } catch (error) {
+        console.error('Could not create welcome notification:', error.message);
+      }
+    }
+
+    return response.status(200).json({
+      message: 'Login successful.',
+      user: toPublicUser(user),
+    });
+  }
 
   // The signed HttpOnly cookie and database, rather than browser display storage,
   // determine identity in every presentation context.
@@ -166,7 +194,7 @@ function createAuthRouter(database) {
       }
 
       const user = await database.get(
-        'SELECT id, name, email, password_hash, created_at, role, employment_status FROM users WHERE email = ?',
+        'SELECT id, name, email, password_hash, created_at, role, employment_status, totp_enabled FROM users WHERE email = ?',
         email
       );
 
@@ -174,25 +202,56 @@ function createAuthRouter(database) {
         return response.status(401).json({ error: 'Invalid email or password.' });
       }
 
-      request.session = { userId: user.id };
-
-      // The welcome is a convenience: a failure here must never block sign-in.
-      if (shouldSendWelcome(user)) {
-        const welcome = welcomeNotification(user);
-        try {
-          await database.run(
-            'INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)',
-            user.id, welcome.type, welcome.title, welcome.message, welcome.link
-          );
-        } catch (error) {
-          console.error('Could not create welcome notification:', error.message);
-        }
+      // Password is correct. With 2FA on, no signed-in session exists yet: the
+      // cookie only records that this user passed step one (valid for 5 minutes).
+      if (user.totp_enabled) {
+        request.session = { pendingTwoFactorUserId: user.id, pendingTwoFactorAt: Date.now() };
+        return response.status(200).json({
+          twoFactorRequired: true,
+          message: 'Enter the 6-digit code from your authenticator app.',
+        });
       }
 
-      return response.status(200).json({
-        message: 'Login successful.',
-        user: toPublicUser(user),
-      });
+      return await completeLogin(request, response, user);
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  router.post('/login/2fa', async (request, response, next) => {
+    try {
+      const pendingId = request.session?.pendingTwoFactorUserId;
+      const pendingAt = request.session?.pendingTwoFactorAt;
+      if (!Number.isInteger(pendingId) || !Number.isFinite(pendingAt)) {
+        return response.status(401).json({ error: 'Sign in with your email and password first.' });
+      }
+      if (Date.now() - pendingAt > PENDING_TWO_FACTOR_MS) {
+        request.session = null;
+        return response.status(401).json({ error: 'Your sign-in expired. Enter your email and password again.' });
+      }
+
+      const key = `login:${pendingId}`;
+      if (twoFactorLimiter.isLimited(key)) {
+        request.session = null;
+        return response.status(429).json({ error: 'Too many incorrect codes. Try again in 15 minutes.' });
+      }
+
+      const user = await database.get(
+        'SELECT id, name, email, created_at, role, employment_status, totp_secret, totp_enabled FROM users WHERE id = ?',
+        pendingId
+      );
+      if (!user || !user.totp_enabled) {
+        request.session = null;
+        return response.status(401).json({ error: 'Sign in with your email and password first.' });
+      }
+
+      if (!verifyToken(user.totp_secret, request.body?.code)) {
+        twoFactorLimiter.fail(key);
+        return response.status(401).json({ error: 'That code is not correct. Check your app and try again.' });
+      }
+
+      twoFactorLimiter.clear(key);
+      return await completeLogin(request, response, user);
     } catch (error) {
       return next(error);
     }

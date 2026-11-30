@@ -8,6 +8,10 @@ const signup = form.dataset.authForm === 'signup';
 const submit = form.querySelector('[type="submit"]');
 const notice = document.querySelector('#form-notice');
 const fields = [...form.querySelectorAll('input[data-label]')];
+// Second sign-in step for accounts with two-factor authentication (login page only).
+const twoFactorField = form.querySelector('[data-two-factor-field]');
+const codeInput = twoFactorField?.querySelector('input');
+let awaitingCode = false;
 const originalButton = signup
   ? `Create account ${icon('arrow')}`
   : `Sign in ${icon('arrow')}`;
@@ -115,6 +119,19 @@ function friendlyError(error) {
   return error.message;
 }
 
+function showCodeStep() {
+  awaitingCode = true;
+  form.querySelectorAll('.form-field').forEach((field) => {
+    field.hidden = field !== twoFactorField;
+  });
+  document.querySelector('.auth-content h1').textContent = 'Check your authenticator app.';
+  submit.disabled = false;
+  fields.forEach((field) => (field.disabled = false));
+  setButtonState('idle');
+  form.removeAttribute('aria-busy');
+  codeInput.focus();
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (submit.disabled) return;
@@ -127,6 +144,12 @@ form.addEventListener('submit', async (event) => {
     fields[valid.indexOf(false)].focus();
     return;
   }
+  if (awaitingCode && !/^\d{6}$/.test(codeInput.value.replace(/\s/g, ''))) {
+    document.getElementById('code-error').textContent = 'Enter the 6-digit code.';
+    codeInput.focus();
+    return;
+  }
+  document.getElementById('code-error')?.replaceChildren();
   const email = form.elements.email.value.trim();
   const password = form.elements.password.value;
   submit.disabled = true;
@@ -148,7 +171,16 @@ form.addEventListener('submit', async (event) => {
       });
       registered = true;
     }
-    const data = await request('/login', { email, password });
+    let data;
+    if (awaitingCode) {
+      data = await request('/login/2fa', { code: codeInput.value.replace(/\s/g, '') });
+    } else {
+      data = await request('/login', { email, password });
+      if (data.twoFactorRequired) {
+        showCodeStep();
+        return;
+      }
+    }
     if (!data.user?.name || !data.user?.email)
       throw new Error('The sign-in response was incomplete. Please try again.');
     startSession(data.user);

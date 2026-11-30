@@ -79,6 +79,7 @@ function createRecruiterRouter(database, { generatePostingDraft = createPostingD
     const items = await database.all(`SELECT a.id, a.status, a.applied_at AS appliedAt, a.updated_at AS updatedAt, u.name, u.email, p.headline, p.location, p.summary, p.skills, p.education, p.experience FROM applications a JOIN users u ON u.id = a.user_id LEFT JOIN profiles p ON p.user_id = u.id WHERE a.job_id = ? AND (? IS NULL OR a.status = ?) AND (? IS NULL OR date(a.applied_at) >= ?) AND (? IS NULL OR date(a.applied_at) <= ?) ORDER BY a.applied_at DESC, a.id DESC`, req.jobId, status || null, status || null, from || null, from || null, to || null, to || null);
     for (const item of items) {
       item.hasResume = Boolean(await database.get('SELECT application_id FROM application_resumes WHERE application_id = ?', item.id));
+      item.resumeSource = item.hasResume ? 'submitted' : 'current';
       if (!item.hasResume) item.hasResume = Boolean(await database.get('SELECT r.id FROM resumes r JOIN applications a ON a.user_id = r.user_id WHERE a.id = ? LIMIT 1', item.id));
     }
     const job = await ownedJob(req);
@@ -106,8 +107,8 @@ function createRecruiterRouter(database, { generatePostingDraft = createPostingD
     if (!current) return res.status(404).json({ error: 'This application could not be found.' });
     const stages = ['applied', 'under_review', 'interview', 'offered'];
     if (current.status !== req.body.status && (['offered', 'rejected'].includes(current.status) || (req.body.status !== 'rejected' && stages.indexOf(req.body.status) < stages.indexOf(current.status)))) return res.status(409).json({ error: 'Applications move forward through review and interview to a final offer or rejection.' });
-    const result = await database.run(`UPDATE applications SET status = ? WHERE id = ? AND job_id = ? AND EXISTS (SELECT 1 FROM jobs WHERE id = applications.job_id AND recruiter_id = ?)`, req.body.status, Number(req.params.applicationId), req.jobId, req.authenticatedUser.id);
-    if (!result.changes) return res.status(404).json({ error: 'This application could not be found.' });
+    const result = await database.run(`UPDATE applications SET status = ? WHERE id = ? AND job_id = ? AND status = ? AND EXISTS (SELECT 1 FROM jobs WHERE id = applications.job_id AND recruiter_id = ?)`, req.body.status, Number(req.params.applicationId), req.jobId, current.status, req.authenticatedUser.id);
+    if (!result.changes) return res.status(409).json({ error: 'The application changed while you were reviewing it. Refresh and try again.' });
     return res.json({ message: 'Application status updated.', status: req.body.status });
   });
 

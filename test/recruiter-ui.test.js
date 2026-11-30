@@ -549,6 +549,7 @@ describe('Sprint 3 posting-management improvements', () => {
     assert.match(card(get, 'Late').textContent, /Expired/);
     assert.match(card(get, 'Late').textContent, /Update or remove the date to make the posting available again/);
     assert.doesNotMatch(card(get, 'Late').textContent, /View public posting/);
+    assert.match(card(get, 'Late').textContent, /The closing date has passed.*no longer accepts applications/);
     assert.match(closingFact('Upcoming').textContent, /^Closes /);
     assert.equal(card(get, 'Upcoming').querySelectorAll('p').length, 1); // company line only, no note
     assert.match(closingFact('Closed late').textContent, /^Closing date passed:/);

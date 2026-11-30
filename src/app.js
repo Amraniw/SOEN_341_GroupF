@@ -4,6 +4,7 @@ const express = require('express');
 const cookieSession = require('cookie-session');
 const multer = require('multer');
 const { createAuthRouter } = require('./routes/authRoutes');
+const { createTwoFactorRouter } = require('./routes/twoFactorRoutes');
 const { createResumeRouter } = require('./routes/resumeRoutes');
 const { createJobRouter } = require('./routes/jobRoutes');
 const { createJobMatchRouter } = require('./routes/jobMatchRoutes');
@@ -36,6 +37,7 @@ function createApp(database, options = {}) {
   );
   app.use(express.json({ limit: '10kb' }));
   app.use('/api', createAuthRouter(database));
+  app.use('/api/2fa', createTwoFactorRouter(database));
   app.use('/api/jobs', createJobRouter(database));
   app.use('/api/job-matches', createJobMatchRouter(database, {
     uploadDirectory: options.uploadDirectory,

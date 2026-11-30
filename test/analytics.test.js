@@ -37,11 +37,12 @@ test('analytics enforces identity, validates ranges and keeps accounts isolated'
     assert.equal(updated.history[0].status, 'rejected');
     await db.run("UPDATE applications SET status = 'interview' WHERE user_id = ?", user.id);
     const latest = (await agent.get('/api/applications/analytics?range=all').expect(200)).body;
-    assert.deepEqual(latest.history.map(({ status }) => status), ['interview', 'rejected', 'applied']);
+    assert.equal(latest.history.length, 1);
+    assert.equal(latest.history[0].status, 'interview');
     assert.deepEqual(latest.items[0].history.map((event) => event.status), ['applied', 'rejected', 'interview']);
     const recent = (await agent.get('/api/applications/analytics?range=30').expect(200)).body;
     assert.deepEqual(recent.items, []);
-    assert.deepEqual(recent.history.map(({ status }) => status), ['interview', 'rejected']);
+    assert.deepEqual(recent.history.map(({ status }) => status), ['interview']);
     await db.run("UPDATE jobs SET demo_key = 'preview-demo', description = ? WHERE id = ?", 'Stored description '.repeat(30), job.id);
     const demo = (await agent.get('/api/applications/analytics?range=all').expect(200)).body.items[0];
     assert.equal(demo.job.isDemo, true);

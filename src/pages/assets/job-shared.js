@@ -35,6 +35,6 @@ export async function fetchJobs(path, signal) {
     return await response.json();
   } catch (error) {
     if (error.name === 'AbortError' || error.status) throw error;
-    throw new Error('We could not connect. Check your connection and try again.');
+    throw new Error('We could not connect. Check your connection and try again.', { cause: error });
   }
 }
