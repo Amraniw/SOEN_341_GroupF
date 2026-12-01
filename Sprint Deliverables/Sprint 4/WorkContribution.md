@@ -102,9 +102,12 @@ Around 3 commits, mostly done on the 2fa system
 
 ### Suheil Almouhassel
 
-- **Work completed:** 
-- **Issues worked on:** 
-- **Pull requests / commits:** 
-- **Reviews or testing performed:** 
-- **Time spent:** 
+- **Work completed:** Reviewed the final implementation and prepared the testing demonstration for the final project presentation.
 
+- **Issues worked on:** Final testing verification and presentation preparation.
+
+- **Pull requests / commits:** No new code contributions during Sprint 4.
+
+- **Reviews or testing performed:** Reviewed unit tests, acceptance tests, AI edge-case tests, and CI results. Verified the reported successful execution of all 283 automated tests and ESLint checks.
+
+- **Time spent:** Approximately 1-2 hours.
