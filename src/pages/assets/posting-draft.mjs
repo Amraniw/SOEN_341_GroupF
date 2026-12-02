@@ -19,10 +19,10 @@ export function mountPostingDraft({ description, title, company, request, icon }
     <p class="posting-draft-status" role="status"></p>
     <div class="posting-draft-results" hidden>
       <label for="posting-generated-description">Generated description</label>
-      <textarea id="posting-generated-description" rows="7" maxlength="${description.maxLength}"></textarea>
+      <textarea id="posting-generated-description" rows="5" maxlength="${description.maxLength}"></textarea>
       <button class="button button-secondary" type="button" data-use-draft>Use this description</button>
       <div class="posting-draft-checklist" hidden>
-        <h4>Details to confirm</h4>
+        <h4>Assumptions and details to confirm</h4>
         <ul></ul>
       </div>
     </div>`;
