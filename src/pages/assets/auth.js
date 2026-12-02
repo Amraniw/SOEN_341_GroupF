@@ -11,6 +11,7 @@ const fields = [...form.querySelectorAll('input[data-label]')];
 // Second sign-in step for accounts with two-factor authentication (login page only).
 const twoFactorField = form.querySelector('[data-two-factor-field]');
 const codeInput = twoFactorField?.querySelector('input');
+const codeError = document.getElementById('code-error');
 let awaitingCode = false;
 const originalButton = signup
   ? `Create account ${icon('arrow')}`
@@ -103,11 +104,12 @@ function setButtonState(state) {
   submit.classList.toggle('is-busy', state === 'busy');
   submit.classList.toggle('is-success', state === 'success');
   if (state === 'busy') {
-    submit.innerHTML = `<span class="button-spinner" aria-hidden="true"></span>${signup ? 'Creating account…' : 'Signing in…'}`;
+    const label = awaitingCode ? 'Verifying…' : signup ? 'Creating account…' : 'Signing in…';
+    submit.innerHTML = `<span class="button-spinner" aria-hidden="true"></span>${label}`;
   } else if (state === 'success') {
     submit.innerHTML = `${icon('check')}${signup ? 'Account created' : 'Signed in'}`;
   } else {
-    submit.innerHTML = originalButton;
+    submit.innerHTML = awaitingCode ? `Verify and sign in ${icon('arrow')}` : originalButton;
   }
 }
 
@@ -124,9 +126,12 @@ function showCodeStep() {
   form.querySelectorAll('.form-field').forEach((field) => {
     field.hidden = field !== twoFactorField;
   });
-  document.querySelector('.auth-content h1').textContent = 'Check your authenticator app.';
+  form.elements.password.value = '';
+  document.querySelector('.auth-content h1').textContent = 'Verify your sign-in';
+  const hint = document.querySelector('.auth-content h1 + p');
+  hint.textContent = 'Enter the 6-digit code from your authenticator app.';
+  twoFactorField.querySelector('a').href = location.pathname + location.search;
   submit.disabled = false;
-  fields.forEach((field) => (field.disabled = false));
   setButtonState('idle');
   form.removeAttribute('aria-busy');
   codeInput.focus();
@@ -136,24 +141,30 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (submit.disabled) return;
   hideMessage(notice);
-  const valid = fields.map((input) => {
-    input.dataset.touched = 'true';
-    return validate(input);
-  });
-  if (valid.includes(false)) {
-    fields[valid.indexOf(false)].focus();
-    return;
+  const code = awaitingCode ? codeInput.value.replace(/\s/g, '') : '';
+  if (awaitingCode) {
+    const valid = /^\d{6}$/.test(code);
+    codeInput.setAttribute('aria-invalid', String(!valid));
+    codeError.textContent = valid ? '' : 'Enter the 6-digit code.';
+    if (!valid) {
+      codeInput.focus();
+      return;
+    }
+  } else {
+    const valid = fields.map((input) => {
+      input.dataset.touched = 'true';
+      return validate(input);
+    });
+    if (valid.includes(false)) {
+      fields[valid.indexOf(false)].focus();
+      return;
+    }
   }
-  if (awaitingCode && !/^\d{6}$/.test(codeInput.value.replace(/\s/g, ''))) {
-    document.getElementById('code-error').textContent = 'Enter the 6-digit code.';
-    codeInput.focus();
-    return;
-  }
-  document.getElementById('code-error')?.replaceChildren();
   const email = form.elements.email.value.trim();
   const password = form.elements.password.value;
   submit.disabled = true;
   fields.forEach((field) => (field.disabled = true));
+  if (awaitingCode) codeInput.readOnly = true;
   setButtonState('busy');
   form.setAttribute('aria-busy', 'true');
   let registered = false;
@@ -173,7 +184,7 @@ form.addEventListener('submit', async (event) => {
     }
     let data;
     if (awaitingCode) {
-      data = await request('/login/2fa', { code: codeInput.value.replace(/\s/g, '') });
+      data = await request('/login/2fa', { code });
     } else {
       data = await request('/login', { email, password });
       if (data.twoFactorRequired) {
@@ -197,10 +208,11 @@ form.addEventListener('submit', async (event) => {
         'success'
       );
     } else {
-      showMessage(notice, friendlyError(error));
+      showMessage(notice, awaitingCode ? error.message : friendlyError(error));
     }
     submit.disabled = false;
-    fields.forEach((field) => (field.disabled = false));
+    if (awaitingCode) codeInput.readOnly = false;
+    else fields.forEach((field) => (field.disabled = false));
     setButtonState('idle');
     form.removeAttribute('aria-busy');
   }

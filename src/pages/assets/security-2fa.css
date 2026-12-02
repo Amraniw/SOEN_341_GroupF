@@ -1,0 +1,71 @@
+.two-factor-row,
+.two-factor-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.two-factor-row {
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.two-factor-row p,
+.two-factor-panel p {
+  margin: 0;
+  font-size: 13px;
+}
+.two-factor-status {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+.two-factor-status.is-enabled {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+.two-factor-actions .button,
+.two-factor-key-row .button {
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.two-factor-panel {
+  display: grid;
+  gap: 12px;
+  max-width: 32rem;
+  margin-top: 12px;
+  padding: clamp(12px, 3vw, 20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.two-factor-key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.two-factor-key-row input {
+  flex: 1 1 17rem;
+  min-width: 0;
+  max-width: 100%;
+  font: 12px monospace;
+}
+.two-factor-key .field-hint:not(:empty) {
+  margin-top: 4px;
+}
+.two-factor-panel form {
+  display: grid;
+  gap: 12px;
+}
+.two-factor-panel input[name="code"] {
+  max-width: 11rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .12em;
+}
+#two-factor-notice {
+  margin-top: 12px;
+}
