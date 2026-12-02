@@ -67,26 +67,33 @@ test('a title or notes can generate text without publishing, with provider error
   assert.deepEqual(await database.get('SELECT COUNT(*) AS count FROM jobs'), { count: 0 });
 });
 
-test('structured provider requests only send posting fields and do not enable provider storage', async () => {
+test('structured provider requests ask for a paste-ready paragraph even with only a title', async () => {
+  const sparseInput = { description: '', title: input.title, company: '' };
+  const sparseOutput = {
+    draft: 'Help assess aerodynamic performance and turn technical findings into practical recommendations. You’ll review analysis results and explain what they mean for future design decisions.',
+    detailsToConfirm: ['Assumed: The role involves interpreting aerodynamic results and recommending improvements.', 'What projects will the engineer support?'],
+  };
   const analyze = createPostingDrafter({
     apiKey: 'test-only',
     fetchResponse: async (_url, options) => {
       const body = JSON.parse(options.body);
       assert.equal(body.store, false);
-      assert.deepEqual(JSON.parse(body.input[0].content), input);
+      assert.deepEqual(JSON.parse(body.input[0].content), sparseInput);
+      assert.match(body.instructions, /one short, paste-ready paragraph/);
+      assert.match(body.instructions, /List any substantive inference used in the draft/);
       assert.equal(body.text.format.name, 'posting_draft');
       return new Response(JSON.stringify({
         status: 'completed',
-        output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify(output) }] }],
+        output: [{ type: 'message', role: 'assistant', content: [{ type: 'output_text', text: JSON.stringify(sparseOutput) }] }],
       }));
     },
   });
-  assert.deepEqual(await analyze(input), output);
+  assert.deepEqual(await analyze(sparseInput), sparseOutput);
 });
 
-test('the draft must fit the editor and the checklist may be empty', () => {
-  assert.deepEqual(normalizeDraft({ draft: ' Example draft. ', detailsToConfirm: [] }), {
-    draft: 'Example draft.',
+test('the draft becomes one paragraph and the checklist may be empty', () => {
+  assert.deepEqual(normalizeDraft({ draft: ' Example draft.\r\n\r\n Second sentence. ', detailsToConfirm: [] }), {
+    draft: 'Example draft. Second sentence.',
     detailsToConfirm: [],
   });
   assert.throws(() => normalizeDraft({ ...output, draft: ' ' }));
