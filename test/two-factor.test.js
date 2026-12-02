@@ -57,6 +57,10 @@ describe('Two-factor authentication (TOTP)', () => {
     const setup = await agent.post('/api/2fa/setup').send({}).expect(200);
     assert.match(setup.body.secret, /^[A-Z2-7]{32}$/);
     assert.match(setup.body.otpauthUri, /^otpauth:\/\/totp\/CareerConnect:/);
+    assert.equal(new URL(setup.body.otpauthUri).searchParams.get('secret'), setup.body.secret);
+    assert.equal(setup.headers['cache-control'], 'no-store');
+    const reopened = await agent.post('/api/2fa/setup').send({}).expect(200);
+    assert.equal(reopened.body.secret, setup.body.secret);
     assert.equal((await agent.get('/api/2fa/status')).body.enabled, false);
     // Logging in again still works with the password only.
     await request(app).post('/api/login').send({ email: user.email, password: user.password }).expect(200);
@@ -111,13 +115,18 @@ describe('Two-factor authentication (TOTP)', () => {
     await agent.post('/api/login/2fa').send({ code: generateToken(secret) }).expect(429);
   });
 
-  test('turning 2FA off needs the password and a valid code', async () => {
+  test('turning 2FA off needs a current code and clears the enrollment', async () => {
     const { agent, secret } = await agentWithTwoFactor();
-    await agent.post('/api/2fa/disable').send({ password: 'wrong-password', code: generateToken(secret) }).expect(400);
-    await agent.post('/api/2fa/disable').send({ password: user.password, code: '000000' }).expect(400);
-    await agent.post('/api/2fa/disable').send({ password: user.password, code: generateToken(secret) }).expect(200);
+    await agent.post('/api/2fa/setup').send({}).expect(409);
+    await agent.post('/api/2fa/disable').send({}).expect(400);
+    const wrongCode = ['111111', '222222', '333333', '444444'].find((code) => !verifyToken(secret, code));
+    await agent.post('/api/2fa/disable').send({ code: wrongCode }).expect(400);
+    assert.equal((await agent.get('/api/2fa/status')).body.enabled, true);
+    await agent.post('/api/2fa/disable').send({ code: generateToken(secret) }).expect(200);
     assert.equal((await agent.get('/api/2fa/status')).body.enabled, false);
     const login = await request(app).post('/api/login').send({ email: user.email, password: user.password });
     assert.equal(login.body.twoFactorRequired, undefined);
+    const setup = await agent.post('/api/2fa/setup').send({}).expect(200);
+    assert.notEqual(setup.body.secret, secret);
   });
 });

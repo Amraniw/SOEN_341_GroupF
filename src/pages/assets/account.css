@@ -61,8 +61,9 @@
 .account-career-item .empty-state .icon-tile { width:32px; height:36px; }
 .account-career-item .empty-state h3 { font-size:13px; }
 .account-settings .account-region-heading h2 { color:var(--muted); font-size:16px; }
-.account-settings-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:40px; }
+.account-settings-grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:20px 40px; }
 .account-settings-item { min-width:0; }
+.account-two-factor { grid-column:1 / -1; padding-bottom:16px; border-bottom:1px solid var(--border); }
 .account-settings-item .panel-heading { margin-bottom:6px; gap:12px; }
 .account-settings-item h3 { font-size:13px; margin:0; }
 .account-settings-item .badge { background:transparent; border:1px solid var(--border); font-size:9px; }

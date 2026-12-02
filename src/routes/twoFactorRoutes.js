@@ -1,5 +1,4 @@
 const express = require('express');
-const bcrypt = require('bcrypt');
 const { createAuthenticateUser } = require('../middleware/authenticateUser');
 const { requireSameOrigin } = require('../middleware/requireSameOrigin');
 const { generateSecret, otpauthUri, verifyToken, createAttemptLimiter } = require('../services/totp');
@@ -13,7 +12,7 @@ function createTwoFactorRouter(database) {
   router.use(createAuthenticateUser(database), requireSameOrigin);
 
   const getUser = (id) =>
-    database.get('SELECT id, email, password_hash, totp_secret, totp_enabled FROM users WHERE id = ?', id);
+    database.get('SELECT id, totp_secret, totp_enabled FROM users WHERE id = ?', id);
 
   router.get('/status', async (request, response, next) => {
     try {
@@ -25,15 +24,18 @@ function createTwoFactorRouter(database) {
     }
   });
 
-  // Step 1: create a pending secret. Login is NOT affected until /enable succeeds.
+  // Reuse the pending secret so reopening setup keeps the same authenticator entry.
   router.post('/setup', async (request, response, next) => {
     try {
-      const user = await getUser(request.authenticatedUser.id);
-      if (user.totp_enabled) {
+      const user = await database.get(
+        `UPDATE users SET totp_secret = COALESCE(totp_secret, ?)
+         WHERE id = ? AND totp_enabled = 0 RETURNING email, totp_secret`,
+        generateSecret(), request.authenticatedUser.id
+      );
+      if (!user) {
         return response.status(409).json({ error: 'Two-factor authentication is already on.' });
       }
-      const secret = generateSecret();
-      await database.run('UPDATE users SET totp_secret = ?, totp_enabled = 0 WHERE id = ?', secret, user.id);
+      const secret = user.totp_secret;
       response.set('Cache-Control', 'no-store');
       return response.json({ secret, otpauthUri: otpauthUri(user.email, secret) });
     } catch (error) {
@@ -57,15 +59,21 @@ function createTwoFactorRouter(database) {
         limiter.fail(key);
         return response.status(400).json({ error: 'That code is not correct. Check your app and try again.' });
       }
+      const result = await database.run(
+        'UPDATE users SET totp_enabled = 1 WHERE id = ? AND totp_enabled = 0 AND totp_secret = ?',
+        user.id, user.totp_secret
+      );
+      if (!result.changes) {
+        return response.status(409).json({ error: 'Your two-factor settings changed. Try again.' });
+      }
       limiter.clear(key);
-      await database.run('UPDATE users SET totp_enabled = 1 WHERE id = ?', user.id);
       return response.json({ enabled: true });
     } catch (error) {
       return next(error);
     }
   });
 
-  // Turning 2FA off needs the password and a current code.
+  // Turning 2FA off requires a current code from the enrolled authenticator.
   router.post('/disable', async (request, response, next) => {
     try {
       const user = await getUser(request.authenticatedUser.id);
@@ -74,15 +82,18 @@ function createTwoFactorRouter(database) {
       if (!user.totp_enabled) {
         return response.status(409).json({ error: 'Two-factor authentication is already off.' });
       }
-      const { password, code } = request.body || {};
-      const passwordOk = typeof password === 'string' && password.length > 0
-        && await bcrypt.compare(password, user.password_hash);
-      if (!passwordOk || !verifyToken(user.totp_secret, code)) {
+      if (!verifyToken(user.totp_secret, request.body?.code)) {
         limiter.fail(key);
-        return response.status(400).json({ error: 'Your password or code is not correct.' });
+        return response.status(400).json({ error: 'That code is not correct. Check your app and try again.' });
+      }
+      const result = await database.run(
+        'UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE id = ? AND totp_enabled = 1 AND totp_secret = ?',
+        user.id, user.totp_secret
+      );
+      if (!result.changes) {
+        return response.status(409).json({ error: 'Your two-factor settings changed. Try again.' });
       }
       limiter.clear(key);
-      await database.run('UPDATE users SET totp_enabled = 0, totp_secret = NULL WHERE id = ?', user.id);
       return response.json({ enabled: false });
     } catch (error) {
       return next(error);
