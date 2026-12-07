@@ -39,9 +39,8 @@ Carla Sophia Reis Lopez
 Documentation: creating the missing Wiki pages required for the presentation.
 
 **Prompt:**
-- "Where is the architecture, setup and features"
+- "Help me with the architecture, setup and features"
 - "For the wiki, what do you mean by add an OpenAI API key"
-- "How do i open the wiki"
 
 **AI-Suggested Content:**
 While reviewing the repository, Claude pointed out that our Wiki only contained Home and Sprint 1–4 pages, with no Architecture, Setup, or Features pages, even though my presentation section required them. It wrote the Markdown for all three pages based on our README and `src` folder structure: Architecture (frontend, Express backend with routes, domain, services and middleware, and SQLite database), Setup (prerequisites, `npm ci`, `npm start`, the `OPENAI_API_KEY` environment variable, and testing commands), and Features (job seeker, recruiter, and AI features). It also noticed that the Wiki sidebar only contained the word "Test" and suggested cleaning it up. It explained that the API key is needed only for the AI features and must never be committed to the repository.
